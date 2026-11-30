@@ -20,10 +20,10 @@ import dev.yks.YDocRuntimeOptions
 import dev.yks.YStandardUpdatePolicy
 import dev.yks.YThreadAccessPolicy
 import dev.yks.isParentOf
-import dev.yks.mergeUpdates as mergeYjsUpdates
 import dev.yks.snapshot
 import dev.yks.snapshotContainsUpdate
 import kotlin.reflect.KClass
+import dev.yks.mergeUpdates as mergeYjsUpdates
 
 /** Standard-wire Hocuspocus document backed by the pure Kotlin YKS runtime. */
 public class YksCrdtDocument(

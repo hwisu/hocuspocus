@@ -265,14 +265,17 @@ public object AuthenticationCodec {
     public fun encodeServer(message: ServerAuthentication): ByteArray {
         val writer = Lib0Writer()
         when (message) {
-            is ServerAuthentication.PermissionDenied -> writer
-                .writeVarUint(AuthMessageType.PermissionDenied.wireValue)
-                .writeVarString(message.reason)
-            is ServerAuthentication.Authenticated -> writer
-                .writeVarUint(AuthMessageType.Authenticated.wireValue)
-                .writeVarString(message.scope.wireValue)
-            ServerAuthentication.TokenRequest -> writer
-                .writeVarUint(AuthMessageType.Token.wireValue)
+            is ServerAuthentication.PermissionDenied ->
+                writer
+                    .writeVarUint(AuthMessageType.PermissionDenied.wireValue)
+                    .writeVarString(message.reason)
+            is ServerAuthentication.Authenticated ->
+                writer
+                    .writeVarUint(AuthMessageType.Authenticated.wireValue)
+                    .writeVarString(message.scope.wireValue)
+            ServerAuthentication.TokenRequest ->
+                writer
+                    .writeVarUint(AuthMessageType.Token.wireValue)
         }
         return writer.toByteArray()
     }

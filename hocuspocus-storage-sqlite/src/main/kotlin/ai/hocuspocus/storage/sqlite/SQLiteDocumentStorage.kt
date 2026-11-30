@@ -43,6 +43,7 @@ public class SQLiteDocumentStorage(
     private val connection: Connection = DriverManager.getConnection("jdbc:sqlite:${configuration.database}")
     private val loadStatement: PreparedStatement
     private val storeStatement: PreparedStatement
+
     @Volatile
     private var closed: Boolean = false
 

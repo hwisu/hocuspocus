@@ -1,7 +1,7 @@
 package ai.hocuspocus.core
 
-import ai.hocuspocus.protocol.FrameCodec
 import ai.hocuspocus.protocol.AwarenessEntry
+import ai.hocuspocus.protocol.FrameCodec
 import ai.hocuspocus.protocol.MessageType
 import ai.hocuspocus.protocol.RoutingKey
 import kotlinx.coroutines.CompletableDeferred
@@ -32,19 +32,25 @@ class HocuspocusServerSemanticsTest {
         var vetoRemoval = true
         val seenStates = mutableListOf<Set<Long>>()
         val seenRemovals = mutableListOf<Set<Long>>()
-        val server = HocuspocusServer(HocuspocusConfiguration<Unit>(
-            documentFactory = fakeDocumentFactory(),
-            extensions = listOf(object : HocuspocusExtension<Unit> {
-                override suspend fun beforeHandleAwareness(payload: AwarenessHookPayload<Unit>) {
-                    seenStates += payload.states.keys.toSet()
-                    seenRemovals += payload.removedClients.toSet()
-                    if (vetoRemoval) payload.removedClients.remove(42)
-                }
-            }),
-        ))
+        val server = HocuspocusServer(
+            HocuspocusConfiguration<Unit>(
+                documentFactory = fakeDocumentFactory(),
+                extensions = listOf(object : HocuspocusExtension<Unit> {
+                    override suspend fun beforeHandleAwareness(payload: AwarenessHookPayload<Unit>) {
+                        seenStates += payload.states.keys.toSet()
+                        seenRemovals += payload.removedClients.toSet()
+                        if (vetoRemoval) payload.removedClients.remove(42)
+                    }
+                }),
+            ),
+        )
         val document = HocuspocusDocument(server, "removal-hooks", FakeCrdtDocument())
         try {
-            document.applyAwareness(null, listOf(AwarenessEntry(42, 1, JsonPrimitive("online"))), TransactionOrigin.Redis)
+            document.applyAwareness(
+                null,
+                listOf(AwarenessEntry(42, 1, JsonPrimitive("online"))),
+                TransactionOrigin.Redis,
+            )
             document.applyAwareness(null, listOf(AwarenessEntry(42, 2, null)), TransactionOrigin.Redis)
             assertEquals(mapOf(42L to JsonPrimitive("online")), document.awarenessStates())
             vetoRemoval = false

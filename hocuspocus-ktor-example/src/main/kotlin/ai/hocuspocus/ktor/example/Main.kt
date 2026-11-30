@@ -3,9 +3,9 @@ package ai.hocuspocus.ktor.example
 import ai.hocuspocus.core.ConnectedPayload
 import ai.hocuspocus.core.DatabaseExtension
 import ai.hocuspocus.core.DocumentStorage
-import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusAuthenticationException
 import ai.hocuspocus.core.HocuspocusAuthenticator
+import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusExtension
 import ai.hocuspocus.core.HocuspocusServer
 import ai.hocuspocus.core.StatelessPayload

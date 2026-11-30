@@ -93,11 +93,13 @@ class CommittedUpdatesIntegrationTest {
             withTimeout(2.seconds) { connected.await() }
 
             source.getText("9253").insert(0, "committed")
-            senderSession.handleBinary(FrameCodec.encode(
-                RoutingKey("client-failure"),
-                MessageType.Sync,
-                SyncCodec.encode(SyncMessageType.Update, source.encodeStateAsUpdate()),
-            ))
+            senderSession.handleBinary(
+                FrameCodec.encode(
+                    RoutingKey("client-failure"),
+                    MessageType.Sync,
+                    SyncCodec.encode(SyncMessageType.Update, source.encodeStateAsUpdate()),
+                ),
+            )
 
             assertSame(expected, withTimeout(2.seconds) { failures.receive() })
             val change = withTimeout(2.seconds) { changes.receive() }
@@ -134,9 +136,12 @@ class CommittedUpdatesIntegrationTest {
         try {
             direct.transactYks { it.getText("9253").observe { throw expected } }
             source.getText("9253").insert(0, "remote")
-            assertSame(expected, assertFailsWith<IllegalStateException> {
-                direct.document.applyRemoteUpdate(source.encodeStateAsUpdate())
-            })
+            assertSame(
+                expected,
+                assertFailsWith<IllegalStateException> {
+                    direct.document.applyRemoteUpdate(source.encodeStateAsUpdate())
+                },
+            )
             val change = withTimeout(2.seconds) { changes.receive() }
             assertEquals(TransactionOrigin.Redis, change.transactionOrigin)
             assertTrue(change.changedRootNames.isEmpty())
@@ -164,9 +169,12 @@ class CommittedUpdatesIntegrationTest {
             target.transactYks { it.getText("9253").observe { throw expected } }
             first.transactYks { it.getText("9253").insert(0, "first") }
             later.transactYks { it.getText("later").insert(0, "must not apply") }
-            assertSame(expected, assertFailsWith<IllegalArgumentException> {
-                target.document.merge(listOf(first.document, later.document), Unit)
-            })
+            assertSame(
+                expected,
+                assertFailsWith<IllegalArgumentException> {
+                    target.document.merge(listOf(first.document, later.document), Unit)
+                },
+            )
             val change = withTimeout(2.seconds) { changes.receive() }
             assertEquals(TransactionOrigin.Local(Unit), change.transactionOrigin)
             assertEquals(setOf("9253"), change.changedRootNames)
@@ -188,12 +196,15 @@ class CommittedUpdatesIntegrationTest {
             val direct = server.openDirectConnection("target", Unit)
             val expected = CancellationException("cancelled after editing")
             try {
-                assertSame(expected, assertFailsWith<CancellationException> {
-                    direct.transactYks(skipStoreHooks = skipStore) {
-                        it.getText("9253").insert(0, "committed")
-                        throw expected
-                    }
-                })
+                assertSame(
+                    expected,
+                    assertFailsWith<CancellationException> {
+                        direct.transactYks(skipStoreHooks = skipStore) {
+                            it.getText("9253").insert(0, "committed")
+                            throw expected
+                        }
+                    },
+                )
                 val change = withTimeout(2.seconds) { changes.receive() }
                 assertEquals(TransactionOrigin.Local(Unit, skipStore), change.transactionOrigin)
                 assertEquals("committed", textValue(change.update))
@@ -233,9 +244,12 @@ class CommittedUpdatesIntegrationTest {
             ),
         )
         try {
-            assertSame(expected, assertFailsWith<IllegalArgumentException> {
-                server.openDirectConnection("load-failure", Unit)
-            })
+            assertSame(
+                expected,
+                assertFailsWith<IllegalArgumentException> {
+                    server.openDirectConnection("load-failure", Unit)
+                },
+            )
             assertTrue(native.isDestroyed)
             assertTrue(server.documentNames().isEmpty())
             assertEquals(0, changes.get())
@@ -246,18 +260,20 @@ class CommittedUpdatesIntegrationTest {
     }
 
     private fun server(changes: Channel<ChangePayload<Unit>>, stores: AtomicInteger): HocuspocusServer<Unit> =
-        HocuspocusServer(HocuspocusConfiguration(
-            documentFactory = YksDocumentFactory(),
-            extensions = listOf(object : HocuspocusExtension<Unit> {
-                override suspend fun onChange(payload: ChangePayload<Unit>) {
-                    if (payload.document.name == "target") changes.send(payload)
-                }
+        HocuspocusServer(
+            HocuspocusConfiguration(
+                documentFactory = YksDocumentFactory(),
+                extensions = listOf(object : HocuspocusExtension<Unit> {
+                    override suspend fun onChange(payload: ChangePayload<Unit>) {
+                        if (payload.document.name == "target") changes.send(payload)
+                    }
 
-                override suspend fun onStoreDocument(payload: StorePayload<Unit>) {
-                    if (payload.document.name == "target") stores.incrementAndGet()
-                }
-            }),
-        ))
+                    override suspend fun onStoreDocument(payload: StorePayload<Unit>) {
+                        if (payload.document.name == "target") stores.incrementAndGet()
+                    }
+                }),
+            ),
+        )
 
     private fun textValue(update: ByteArray, root: String = "9253"): String {
         val document = YDoc()
