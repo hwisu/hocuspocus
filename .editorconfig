@@ -10,3 +10,16 @@ max_line_length = 100
 trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
+
+[*.{kt,kts}]
+# Kotlin follows the IntelliJ "official" style (kotlin.code.style in gradle.properties).
+indent_size = 4
+max_line_length = 120
+ktlint_code_style = intellij_idea
+# The IntelliJ formatter keeps deliberate signature and argument wrapping.
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_blank-line-between-when-conditions = disabled
+# Keep explicit block bodies; expression bodies are chosen deliberately.
+ktlint_standard_function-expression-body = disabled
