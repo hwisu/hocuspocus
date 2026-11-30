@@ -37,10 +37,13 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
 
       - name: Check out the pinned YKS engine
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
+          persist-credentials: false
           repository: hwisu/yks
           ref: 39931046c821c78199a227f102ddefc223d09af4
           path: yks

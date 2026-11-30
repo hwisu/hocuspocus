@@ -20,11 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Check out the pinned YKS engine
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
+          persist-credentials: false
           repository: hwisu/yks
           ref: 39931046c821c78199a227f102ddefc223d09af4
           path: yks
@@ -33,7 +35,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
 
       - name: Validate release tag
         id: version
@@ -65,8 +66,9 @@ jobs:
       - name: Verify reproducible Hocuspocus artifacts
         env:
           BUILD_REVISION: ${{ github.sha }}
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
           YKS_LOCAL_PATH: ${{ github.workspace }}/yks
-        run: bash scripts/verify-reproducible-artifacts.sh "${{ steps.version.outputs.value }}"
+        run: bash scripts/verify-reproducible-artifacts.sh "$RELEASE_VERSION"
 
       - name: Verify modules and standalone consumer
         env:
@@ -93,10 +95,13 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
 
       - name: Check out the pinned YKS engine
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
+          persist-credentials: false
           repository: hwisu/yks
           ref: 39931046c821c78199a227f102ddefc223d09af4
           path: yks
@@ -105,7 +110,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
 
       - name: Publish to GitHub Packages
         env:
@@ -127,12 +131,13 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
 
       - name: Verify consumption from GitHub Packages
         env:
