@@ -387,7 +387,7 @@ internal class KtorSocketTransport private constructor(
     override val heartbeatTimeoutEnabled: Boolean
         get() = heartbeatEnabled()
 
-    public constructor(
+    constructor(
         session: DefaultWebSocketServerSession,
         scope: CoroutineScope,
         capacity: Int,
