@@ -133,13 +133,13 @@ val nettyNativeRuntimeDependency = nettyNativeRuntimeDependency(
 
 allprojects {
     group = "ai.hocuspocus"
-    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.12-SNAPSHOT")
+    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.13-SNAPSHOT")
 }
 
-val buildRevision = providers.gradleProperty("buildRevision").getOrElse("uncommitted")
-val legalNoticeFiles = listOf("LICENSE.md", "THIRD_PARTY_NOTICES")
-val nonPublishedProjects = setOf("hocuspocus-benchmark", "hocuspocus-ktor-example")
-val validateRelease = tasks.register<ValidateRelease>("validateRelease") {
+val buildRevision: String = providers.gradleProperty("buildRevision").getOrElse("uncommitted")
+val legalNoticeFiles: List<String> = listOf("LICENSE.md", "THIRD_PARTY_NOTICES")
+val nonPublishedProjects: Set<String> = setOf("hocuspocus-benchmark", "hocuspocus-ktor-example")
+val validateRelease: TaskProvider<ValidateRelease> = tasks.register<ValidateRelease>("validateRelease") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Validates the version and source revision used for remote publication."
     releaseVersion.set(providers.gradleProperty("releaseVersion").orElse("<missing>"))

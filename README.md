@@ -8,13 +8,13 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| JVM release | `0.1.12` |
-| Source build | `0.1.12-SNAPSHOT` |
+| JVM release | `0.1.13` |
+| Source build | `0.1.13-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
 | Source CRDT engine | YKS `0.2.20` |
 | Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.8.2, Ktor 3.5.3 |
 
-The source build adopts YKS `0.2.20`: standard updates above the JavaScript safe
+Release `0.1.13` adopts YKS `0.2.20`: standard updates above the JavaScript safe
 integer range are rejected, deleted nested types are collected without stack
 recursion, and undo and Awareness edits are safe under concurrent callers. It
 also takes Ktor 3.5.3, Netty 4.2.21/4.1.141, httpclient5 5.6.5, and Logback
@@ -59,14 +59,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.12")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.12")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.13")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.13")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.12-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.13-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 

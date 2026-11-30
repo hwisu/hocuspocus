@@ -3,9 +3,9 @@ plugins {
     application
 }
 
-val hocuspocusVersion = providers.gradleProperty("hocuspocusVersion")
-    .getOrElse("0.1.12-SNAPSHOT")
-val consumerKotlinVersion = providers.gradleProperty("consumerKotlinVersion").getOrElse("2.4.21")
+val hocuspocusVersion: String = providers.gradleProperty("hocuspocusVersion")
+    .getOrElse("0.1.13-SNAPSHOT")
+val consumerKotlinVersion: String = providers.gradleProperty("consumerKotlinVersion").getOrElse("2.4.21")
 
 kotlin {
     jvmToolchain(21)
