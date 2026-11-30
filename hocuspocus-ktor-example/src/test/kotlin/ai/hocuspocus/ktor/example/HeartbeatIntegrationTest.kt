@@ -46,16 +46,20 @@ class HeartbeatIntegrationTest {
     }
 
     private suspend fun checkHeartbeat(authenticate: Boolean, enablePings: Boolean) {
-        val server = HocuspocusServer(HocuspocusConfiguration<Unit>(
-            documentFactory = YksDocumentFactory(), allowAnonymous = true, timeout = 500.milliseconds,
-        ))
+        val server = HocuspocusServer(
+            HocuspocusConfiguration<Unit>(
+                documentFactory = YksDocumentFactory(), allowAnonymous = true, timeout = 500.milliseconds,
+            ),
+        )
         val app = embeddedServer(Netty, host = "127.0.0.1", port = 0) {
-            if (!enablePings) install(WebSockets) {
-                pingPeriodMillis = 0
-                timeoutMillis = 500
-                channels {
-                    incoming = bounded(256, ChannelOverflow.CLOSE)
-                    outgoing = bounded(256, ChannelOverflow.SUSPEND)
+            if (!enablePings) {
+                install(WebSockets) {
+                    pingPeriodMillis = 0
+                    timeoutMillis = 500
+                    channels {
+                        incoming = bounded(256, ChannelOverflow.CLOSE)
+                        outgoing = bounded(256, ChannelOverflow.SUSPEND)
+                    }
                 }
             }
             install(HocuspocusKtor) { use(server) }
@@ -72,10 +76,17 @@ class HeartbeatIntegrationTest {
                 object : WebSocket.Listener {
                     override fun onOpen(ws: WebSocket) {
                         ws.request(1)
-                        if (authenticate) ws.sendBinary(ByteBuffer.wrap(FrameCodec.encode(
-                            RoutingKey("heartbeat"), MessageType.Auth,
-                            AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.7.1")),
-                        )), true)
+                        if (authenticate) {
+                            ws.sendBinary(
+                                ByteBuffer.wrap(
+                                    FrameCodec.encode(
+                                        RoutingKey("heartbeat"), MessageType.Auth,
+                                        AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.7.1")),
+                                    ),
+                                ),
+                                true,
+                            )
+                        }
                     }
                     override fun onBinary(ws: WebSocket, data: ByteBuffer, last: Boolean): CompletionStage<*>? {
                         val bytes = ByteArray(data.remaining()).also(data::get)

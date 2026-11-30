@@ -1,8 +1,8 @@
 package ai.hocuspocus.core
 
 import ai.hocuspocus.protocol.ProtocolException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers

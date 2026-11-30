@@ -8,18 +8,27 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| Published JVM release | `0.1.9` |
-| Source build | `0.1.10-SNAPSHOT` |
+| JVM release | `0.1.13` |
+| Source build | `0.1.13-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
-| Source CRDT engine | YKS `0.2.16` (planned release) |
-| Toolchain | JDK 21, Kotlin 2.4.20, Gradle 9.7.1, Ktor 3.5.2 |
+| Source CRDT engine | YKS `0.2.20` |
+| Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.8.2, Ktor 3.5.3 |
 
-The next `0.1.10` release includes the optional Ktor transport diagnostics callback
-and adopts YKS `0.2.16` with its patched Kotlin build dependencies. Hocuspocus
-uses Kotlin 2.4.20 and Gradle 9.7.1; YKS uses Kotlin 2.4.21 and Gradle 9.8.1.
-Publish YKS `0.2.16` before Hocuspocus `0.1.10`. CI, soak, and publication
-workflows pin the same YKS source commit. Standalone consumers also check
-Norric's Kotlin 2.3.21 compiler baseline.
+Release `0.1.13` adopts YKS `0.2.20`: standard updates above the JavaScript safe
+integer range are rejected, deleted nested types are collected without stack
+recursion, and undo and Awareness edits are safe under concurrent callers. It
+also takes Ktor 3.5.3, Netty 4.2.21/4.1.141, httpclient5 5.6.5, and Logback
+1.6.8. CI, soak, and publication workflows pin the YKS `v0.2.20` source commit.
+
+Release `0.1.12` adopts the published YKS `0.2.17` engine, including its update
+merge and malformed-update fixes, and aligns lifecycle and awareness behavior
+with Hocuspocus `4.7.1`. It also updates Netty, Logback, Kotlin, and Gradle security
+baselines. Hocuspocus and YKS use Kotlin 2.4.21 and Gradle 9.8.2.
+Standalone consumers also check Norric's Kotlin 2.3.21 compiler baseline through
+the Build Tools API while keeping the patched Kotlin 2.4.21 Gradle plugin.
+Dependency checks cover runtime, test, build, consumer, and Gradle wrapper versions.
+CI checks both standalone consumers with empty Gradle caches, and publication
+checks a fresh consumer before uploading artifacts.
 
 Published release `0.1.8` pins the published YKS `0.2.14` engine, bringing the stack-safe
 value implementation already used by the source build into released artifacts.
@@ -50,14 +59,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.9")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.9")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.13")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.13")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.10-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.13-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 
@@ -121,6 +130,14 @@ The matrix verifies the pinned Hocuspocus `4.7.1` source map and JUnit test
 discovery. Redis and S3 integration cases require `REDIS_URL`, `S3_ENDPOINT`,
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION`; otherwise those
 service-backed cases are skipped.
+
+Without GitHub Packages credentials, Gradle and IDE/LSP sync resolve only
+`dev.yks` from Maven Local. Publish the pinned engine once from a YKS checkout
+at `v0.2.20`; dependency verification still checks its checksums:
+
+```sh
+./gradlew publishToMavenLocal -PreleaseVersion=0.2.20 -PbuildRevision="$(git rev-parse HEAD)"
+```
 
 See [JVM_COMPATIBILITY.md](JVM_COMPATIBILITY.md) for the compatibility boundary
 and [PERFORMANCE.md](PERFORMANCE.md) for benchmark and soak commands.

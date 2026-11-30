@@ -10,13 +10,13 @@ import ai.hocuspocus.protocol.ServerAuthentication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -52,6 +52,7 @@ public class ClientSession<C : Any> internal constructor(
 ) {
     private val stateMutex: Mutex = Mutex()
     private val routes: MutableMap<String, RouteState<C>> = linkedMapOf()
+
     @Volatile
     private var establishedRoutes: Map<String, HocuspocusConnection<C>> = emptyMap()
     private val closed: AtomicBoolean = AtomicBoolean()
@@ -77,7 +78,9 @@ public class ClientSession<C : Any> internal constructor(
             delay(server.configuration.timeout)
             if (hasAuthenticated.get() &&
                 (transport as? HeartbeatSocketTransport)?.heartbeatTimeoutEnabled == true
-            ) continue
+            ) {
+                continue
+            }
             val referenceTime = if (hasAuthenticated.get()) {
                 lastMessageReceivedAtNanos.get()
             } else {

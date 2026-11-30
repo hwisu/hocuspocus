@@ -1,6 +1,6 @@
-import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
@@ -133,13 +133,13 @@ val nettyNativeRuntimeDependency = nettyNativeRuntimeDependency(
 
 allprojects {
     group = "ai.hocuspocus"
-    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.10-SNAPSHOT")
+    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.13-SNAPSHOT")
 }
 
-val buildRevision = providers.gradleProperty("buildRevision").getOrElse("uncommitted")
-val legalNoticeFiles = listOf("LICENSE.md", "THIRD_PARTY_NOTICES")
-val nonPublishedProjects = setOf("hocuspocus-benchmark", "hocuspocus-ktor-example")
-val validateRelease = tasks.register<ValidateRelease>("validateRelease") {
+val buildRevision: String = providers.gradleProperty("buildRevision").getOrElse("uncommitted")
+val legalNoticeFiles: List<String> = listOf("LICENSE.md", "THIRD_PARTY_NOTICES")
+val nonPublishedProjects: Set<String> = setOf("hocuspocus-benchmark", "hocuspocus-ktor-example")
+val validateRelease: TaskProvider<ValidateRelease> = tasks.register<ValidateRelease>("validateRelease") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Validates the version and source revision used for remote publication."
     releaseVersion.set(providers.gradleProperty("releaseVersion").orElse("<missing>"))
@@ -292,7 +292,7 @@ val consumerSmokeTest = tasks.register<GradleBuild>("consumerSmokeTest") {
     dir = file("consumer-smoke")
     tasks = listOf("clean", "run")
     startParameter.projectProperties = mapOf(
-        "consumerKotlinVersion" to "2.4.20",
+        "consumerKotlinVersion" to "2.4.21",
         "hocuspocusVersion" to project.version.toString(),
         "useMavenLocal" to "true",
     )

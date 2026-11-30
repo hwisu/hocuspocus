@@ -2,8 +2,8 @@ package ai.hocuspocus.ktor
 
 import ai.hocuspocus.core.AuthenticatePayload
 import ai.hocuspocus.core.ConfigurePayload
-import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusAuthenticator
+import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusExtension
 import ai.hocuspocus.core.HocuspocusServer
 import ai.hocuspocus.protocol.AuthMessageType
@@ -14,18 +14,17 @@ import ai.hocuspocus.protocol.Lib0Reader
 import ai.hocuspocus.protocol.MessageType
 import ai.hocuspocus.protocol.RoutingKey
 import ai.hocuspocus.yks.YksDocumentFactory
+import io.ktor.client.plugins.websocket.ClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
-import io.ktor.client.plugins.websocket.ClientWebSocketSession
 import io.ktor.client.request.prepareGet
 import io.ktor.server.application.install
 import io.ktor.server.application.plugin
 import io.ktor.server.testing.testApplication
-import io.ktor.server.websocket.WebSockets as ServerWebSockets
 import io.ktor.websocket.ChannelOverflow
 import io.ktor.websocket.CloseReason
-import io.ktor.websocket.close
 import io.ktor.websocket.Frame
+import io.ktor.websocket.close
 import io.ktor.websocket.readBytes
 import io.ktor.websocket.readReason
 import io.ktor.websocket.send
@@ -38,26 +37,34 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import io.ktor.server.websocket.WebSockets as ServerWebSockets
 
 class HocuspocusKtorTest {
     @Test
     fun `native heartbeat still closes an authenticated client that ignores pings`() = testApplication {
-        val server = HocuspocusServer(HocuspocusConfiguration<Unit>(
-            documentFactory = YksDocumentFactory(), allowAnonymous = true, timeout = 300.milliseconds,
-        ))
+        val server = HocuspocusServer(
+            HocuspocusConfiguration<Unit>(
+                documentFactory = YksDocumentFactory(), allowAnonymous = true, timeout = 300.milliseconds,
+            ),
+        )
         application { install(HocuspocusKtor) { use(server) } }
         val websocketClient = createClient { install(WebSockets) }
         websocketClient.prepareGet("ws://localhost/collab").body<ClientWebSocketSession, Unit> { session ->
-            session.send(Frame.Binary(true, FrameCodec.encode(
-                RoutingKey("unresponsive"), MessageType.Auth,
-                AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.7.1")),
-            )))
+            session.send(
+                Frame.Binary(
+                    true,
+                    FrameCodec.encode(
+                        RoutingKey("unresponsive"), MessageType.Auth,
+                        AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.7.1")),
+                    ),
+                ),
+            )
             var authenticated = false
             var pingReceived = false
             val code = withTimeout(3.seconds) {

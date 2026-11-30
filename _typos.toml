@@ -1,0 +1,7 @@
+[default]
+extend-ignore-re = [
+  # Gradle project properties, e.g. -PreleaseVersion=0.2.20.
+  "-P[A-Za-z][A-Za-z0-9.]*",
+  # Base64 fixtures (Yjs updates) embedded in tests.
+  "\"[A-Za-z0-9+/]{40,}={0,2}\"",
+]

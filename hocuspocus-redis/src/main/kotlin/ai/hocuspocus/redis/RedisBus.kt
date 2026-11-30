@@ -4,10 +4,10 @@ import io.lettuce.core.RedisClient
 import io.lettuce.core.RedisURI
 import io.lettuce.core.ScriptOutputType
 import io.lettuce.core.SetArgs
+import io.lettuce.core.api.StatefulRedisConnection
 import io.lettuce.core.codec.RedisCodec
 import io.lettuce.core.pubsub.RedisPubSubAdapter
 import io.lettuce.core.pubsub.StatefulRedisPubSubConnection
-import io.lettuce.core.api.StatefulRedisConnection
 import io.lettuce.core.resource.DefaultClientResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await

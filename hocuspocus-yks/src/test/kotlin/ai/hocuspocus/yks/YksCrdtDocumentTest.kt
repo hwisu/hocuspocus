@@ -6,16 +6,16 @@ import ai.hocuspocus.core.CrdtStructKind
 import ai.hocuspocus.core.TransactionOrigin
 import dev.yks.GC
 import dev.yks.Id
-import dev.yks.YDoc
 import dev.yks.UnsupportedYjsStandardUpdateException
+import dev.yks.YDoc
 import dev.yks.YXmlElement
 import dev.yks.YXmlElementType
 import dev.yks.YXmlTextType
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -86,9 +86,12 @@ class YksCrdtDocumentTest {
         val expected = IllegalArgumentException("rejected before editing")
         try {
             val before = target.encodeStateAsUpdate()
-            assertSame(expected, assertFailsWith<IllegalArgumentException> {
-                target.transact(YDoc::class, null) { throw expected }
-            })
+            assertSame(
+                expected,
+                assertFailsWith<IllegalArgumentException> {
+                    target.transact(YDoc::class, null) { throw expected }
+                },
+            )
             assertContentEquals(before, target.encodeStateAsUpdate())
         } finally {
             target.close()
@@ -250,5 +253,4 @@ class YksCrdtDocumentTest {
 
         assertFailsWith<IllegalStateException> { target.encodeStateVector() }
     }
-
 }
