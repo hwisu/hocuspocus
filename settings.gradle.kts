@@ -26,6 +26,13 @@ dependencyResolutionManagement {
                 }
                 content { includeGroup("dev.yks") }
             }
+        } else {
+            // IDE/LSP sync and local builds without GitHub Packages credentials use
+            // the pinned YKS release published to Maven Local from its source tag.
+            // gradle/verification-metadata.xml still pins its checksums.
+            mavenLocal {
+                content { includeGroup("dev.yks") }
+            }
         }
     }
 }

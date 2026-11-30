@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
           repository: hwisu/yks
-          ref: 2be51e3eec4f1efbd9045c9628c1ef43ba9dc87f
+          ref: 39931046c821c78199a227f102ddefc223d09af4
           path: yks
           fetch-depth: 0
 
@@ -79,8 +79,8 @@ jobs:
       - name: Verify the pinned YKS engine
         run: >-
           ./yks/gradlew -p yks check consumerSmokeTest publishToMavenLocal --no-daemon
-          -PreleaseVersion=0.2.17
-          -PbuildRevision=2be51e3eec4f1efbd9045c9628c1ef43ba9dc87f
+          -PreleaseVersion=0.2.20
+          -PbuildRevision=39931046c821c78199a227f102ddefc223d09af4
 
       - name: Run JVM tests
         run: >-
