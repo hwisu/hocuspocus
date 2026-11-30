@@ -133,7 +133,7 @@ val nettyNativeRuntimeDependency = nettyNativeRuntimeDependency(
 
 allprojects {
     group = "ai.hocuspocus"
-    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.12-SNAPSHOT")
+    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.13-SNAPSHOT")
 }
 
 val buildRevision: String = providers.gradleProperty("buildRevision").getOrElse("uncommitted")
