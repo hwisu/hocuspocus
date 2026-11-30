@@ -3,17 +3,17 @@ package ai.hocuspocus.yks
 import ai.hocuspocus.core.AuthenticatePayload
 import ai.hocuspocus.core.AwarenessHookPayload
 import ai.hocuspocus.core.AwarenessUpdatePayload
-import ai.hocuspocus.core.ClientSession
 import ai.hocuspocus.core.ChangePayload
+import ai.hocuspocus.core.ClientSession
 import ai.hocuspocus.core.CloseEvent
 import ai.hocuspocus.core.ConnectedPayload
+import ai.hocuspocus.core.DocumentHookPayload
+import ai.hocuspocus.core.HocuspocusAuthenticator
 import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusExtension
-import ai.hocuspocus.core.HocuspocusAuthenticator
 import ai.hocuspocus.core.HocuspocusRequest
 import ai.hocuspocus.core.HocuspocusServer
 import ai.hocuspocus.core.MessageHookPayload
-import ai.hocuspocus.core.DocumentHookPayload
 import ai.hocuspocus.core.SocketTransport
 import ai.hocuspocus.core.StorePayload
 import ai.hocuspocus.core.TokenSyncPayload
@@ -57,9 +57,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.ZERO
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class HocuspocusServerIntegrationTest {
     @Test
@@ -1053,7 +1053,12 @@ class HocuspocusServerIntegrationTest {
         assertSame(updateFrames[1], updateFrames[2])
         assertTrue(updateFrames[0] !== updateFrames[1])
         assertTrue(updateFrames[1] !== updateFrames[3])
-        assertEquals(listOf(legacy, sessionA, sessionA, sessionB), updateFrames.map { FrameCodec.decode(it).routingKey })
+        assertEquals(
+            listOf(legacy, sessionA, sessionA, sessionB),
+            updateFrames.map {
+                FrameCodec.decode(it).routingKey
+            },
+        )
 
         direct.document.applyRemoteAwareness(
             AwarenessCodec.encode(

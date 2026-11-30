@@ -1,7 +1,7 @@
 package ai.hocuspocus.core
 
-import ai.hocuspocus.protocol.AwarenessEntry
 import ai.hocuspocus.protocol.AwarenessCodec
+import ai.hocuspocus.protocol.AwarenessEntry
 import ai.hocuspocus.protocol.DecodeLimits
 import ai.hocuspocus.protocol.FrameCodec
 import ai.hocuspocus.protocol.Lib0Writer
@@ -308,14 +308,14 @@ public class HocuspocusDocument<C : Any> internal constructor(
             val rewritten = entries.asSequence()
                 .filterNot { entry -> entry.clientId in ignoredClientIds }
                 .mapNotNull { entry ->
-                if (entry.state == null) {
-                    entry.takeIf { it.clientId in payload.removedClients }
-                } else {
-                    remainingStates.remove(entry.clientId)?.let { state ->
-                        AwarenessEntry(entry.clientId, entry.clock, state)
+                    if (entry.state == null) {
+                        entry.takeIf { it.clientId in payload.removedClients }
+                    } else {
+                        remainingStates.remove(entry.clientId)?.let { state ->
+                            AwarenessEntry(entry.clientId, entry.clock, state)
+                        }
                     }
-                }
-            }.toMutableList()
+                }.toMutableList()
             remainingStates.forEach { (clientId, state) ->
                 val nextClock = (awareness.currentClock(clientId) ?: 0L) + 1L
                 if (nextClock > MAX_SAFE_INTEGER) {

@@ -1,8 +1,8 @@
 package ai.hocuspocus.core
 
 import ai.hocuspocus.protocol.ProtocolException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -323,9 +323,12 @@ public class HocuspocusServer<C : Any>(
             origin,
             changedRootNames,
         )
-        document.trackChangeHook(launchSafely {
-            runHooks(ExtensionHook.OnChange) { extension -> extension.onChange(payload) }
-        }, generation)
+        document.trackChangeHook(
+            launchSafely {
+                runHooks(ExtensionHook.OnChange) { extension -> extension.onChange(payload) }
+            },
+            generation,
+        )
     }
 
     internal fun awarenessUpdated(

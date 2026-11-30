@@ -7,9 +7,9 @@ import ai.hocuspocus.core.ConnectedPayload
 import ai.hocuspocus.core.ConnectionAttempt
 import ai.hocuspocus.core.DisconnectPayload
 import ai.hocuspocus.core.DocumentHookPayload
-import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusAuthenticationException
 import ai.hocuspocus.core.HocuspocusAuthenticator
+import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusExtension
 import ai.hocuspocus.core.HocuspocusRequest
 import ai.hocuspocus.core.HocuspocusServer

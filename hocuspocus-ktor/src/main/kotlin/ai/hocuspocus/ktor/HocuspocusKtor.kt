@@ -2,9 +2,9 @@ package ai.hocuspocus.ktor
 
 import ai.hocuspocus.core.ClientSession
 import ai.hocuspocus.core.CloseEvents
+import ai.hocuspocus.core.HeartbeatSocketTransport
 import ai.hocuspocus.core.HocuspocusRequest
 import ai.hocuspocus.core.HocuspocusServer
-import ai.hocuspocus.core.HeartbeatSocketTransport
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationPlugin
@@ -17,8 +17,8 @@ import io.ktor.server.routing.routing
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
-import io.ktor.websocket.CloseReason
 import io.ktor.websocket.ChannelOverflow
+import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.send
@@ -48,6 +48,7 @@ public class HocuspocusKtorConfiguration {
     public var webSocketOutgoingQueueCapacity: Int = 256
     public var requireBoundedWebSocketChannels: Boolean = true
     public var shutdownTimeout: Duration = 30.seconds
+
     /** Optional, non-suspending metadata observer. Exceptions never affect the session. */
     public var onTransportDiagnostic: ((ApplicationCall, HocuspocusTransportDiagnostic) -> Unit)? = null
 
@@ -233,14 +234,24 @@ private suspend fun <C : Any> DefaultWebSocketServerSession.serveObservedHocuspo
             while (isActive) {
                 val before = System.nanoTime()
                 delay(5.seconds)
-                state.schedulerLagMaxMs = maxOf(state.schedulerLagMaxMs, ((System.nanoTime() - before) / 1_000_000 - 5_000).coerceAtLeast(0))
+                state.schedulerLagMaxMs =
+                    maxOf(state.schedulerLagMaxMs, ((System.nanoTime() - before) / 1_000_000 - 5_000).coerceAtLeast(0))
             }
         }
     }
     fun record(phase: String, cleanupDurationMs: Long? = null, cleanupFailure: Throwable? = null) {
         if (observation == null) return
         try {
-            observer(observation.snapshot(phase, coreSession.socketId, transport, completedCloseCode(), cleanupDurationMs, cleanupFailure))
+            observer(
+                observation.snapshot(
+                    phase,
+                    coreSession.socketId,
+                    transport,
+                    completedCloseCode(),
+                    cleanupDurationMs,
+                    cleanupFailure,
+                ),
+            )
         } catch (_: Exception) {
             // An unavailable observer must not change delivery, cancellation or cleanup.
         }
@@ -314,6 +325,7 @@ private class TransportObservation {
     private var receivedMessages = 0L
     private var lastReceived: Long? = null
     var failure: Throwable? = null
+
     @Volatile
     var schedulerLagMaxMs = 0L
 
@@ -322,14 +334,22 @@ private class TransportObservation {
         lastReceived = System.nanoTime()
     }
 
-    fun snapshot(phase: String, socketId: String, transport: KtorSocketTransport, closeCode: Int?, cleanupDurationMs: Long?, cleanupFailure: Throwable?): HocuspocusTransportDiagnostic {
+    fun snapshot(
+        phase: String,
+        socketId: String,
+        transport: KtorSocketTransport,
+        closeCode: Int?,
+        cleanupDurationMs: Long?,
+        cleanupFailure: Throwable?,
+    ): HocuspocusTransportDiagnostic {
         val now = System.nanoTime()
         val causes = generateSequence(failure) { it.cause }.take(8).toList()
         return HocuspocusTransportDiagnostic(
             phase, socketId, (now - started) / 1_000_000, receivedMessages,
             lastReceived?.let { (now - it) / 1_000_000 }, transport.sentMessages.get(),
             transport.lastSent.get().takeIf { it != 0L }?.let { (now - it) / 1_000_000 },
-            transport.queuedBytes.get(), transport.sendStarted.get().takeIf { it != 0L }?.let { (now - it) / 1_000_000 },
+            transport.queuedBytes.get(),
+            transport.sendStarted.get().takeIf { it != 0L }?.let { (now - it) / 1_000_000 },
             transport.sendMaxDurationMs.get(), transport.sendRejectedCount.get(), transport.requestedCloseCode,
             closeCode, failure?.javaClass?.name,
             when {
@@ -403,6 +423,7 @@ internal class KtorSocketTransport private constructor(
     internal val sendStarted = AtomicLong()
     internal val sendMaxDurationMs = AtomicLong()
     internal val sendRejectedCount = AtomicLong()
+
     @Volatile
     internal var requestedCloseCode: Int? = null
     private val closeLock: Any = Any()

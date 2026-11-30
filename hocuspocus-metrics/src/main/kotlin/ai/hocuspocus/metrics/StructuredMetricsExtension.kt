@@ -3,8 +3,8 @@ package ai.hocuspocus.metrics
 import ai.hocuspocus.core.AwarenessUpdatePayload
 import ai.hocuspocus.core.ChangePayload
 import ai.hocuspocus.core.ConfigurePayload
-import ai.hocuspocus.core.ConnectionAttempt
 import ai.hocuspocus.core.ConnectedPayload
+import ai.hocuspocus.core.ConnectionAttempt
 import ai.hocuspocus.core.DisconnectPayload
 import ai.hocuspocus.core.DocumentHookPayload
 import ai.hocuspocus.core.HocuspocusExtension
