@@ -8,11 +8,17 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| JVM release | `0.1.13` |
-| Source build | `0.1.13-SNAPSHOT` |
+| JVM release | `0.1.14` |
+| Source build | `0.1.14-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
 | Source CRDT engine | YKS `0.2.20` |
 | Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.8.2, Ktor 3.5.3 |
+
+Release `0.1.14` adds the opt-in `HocuspocusConfiguration.acknowledgeAfterChangeHooks`.
+When enabled, the SyncStatus for a client update waits for the `onChange` hooks it
+started (and hooks still running from earlier updates) and reports `0` when one fails,
+so an acknowledged edit has been stored. The default still acknowledges on apply,
+matching `@hocuspocus/server` `4.7.x`.
 
 Release `0.1.13` adopts YKS `0.2.20`: standard updates above the JavaScript safe
 integer range are rejected, deleted nested types are collected without stack
@@ -59,14 +65,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.13")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.13")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.14")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.14")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.13-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.14-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 
