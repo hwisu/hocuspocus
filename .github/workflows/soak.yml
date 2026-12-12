@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
           repository: hwisu/yks
-          ref: 39931046c821c78199a227f102ddefc223d09af4
+          ref: 02e59afda08f640d6e9d3d8b7b6896fadae11e29
           path: yks
 
       - uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5

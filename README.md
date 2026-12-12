@@ -11,8 +11,8 @@ Ktor applications. Browser clients continue to use the official JavaScript
 | JVM release | `0.1.14` |
 | Source build | `0.1.14-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
-| Source CRDT engine | YKS `0.2.20` |
-| Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.8.2, Ktor 3.5.3 |
+| Source CRDT engine | YKS `0.2.21` |
+| Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.9.4, Ktor 3.6.2 |
 
 Release `0.1.14` adds the opt-in `HocuspocusConfiguration.acknowledgeAfterChangeHooks`.
 When enabled, the SyncStatus for a client update waits for the `onChange` hooks it
@@ -30,7 +30,7 @@ Release `0.1.12` adopts the published YKS `0.2.17` engine, including its update
 merge and malformed-update fixes, and aligns lifecycle and awareness behavior
 with Hocuspocus `4.7.1`. It also updates Netty, Logback, Kotlin, and Gradle security
 baselines. Hocuspocus and YKS use Kotlin 2.4.21 and Gradle 9.8.2.
-Standalone consumers also check Norric's Kotlin 2.3.21 compiler baseline through
+Standalone consumers also check the Kotlin 2.3.21 compiler baseline through
 the Build Tools API while keeping the patched Kotlin 2.4.21 Gradle plugin.
 Dependency checks cover runtime, test, build, consumer, and Gradle wrapper versions.
 CI checks both standalone consumers with empty Gradle caches, and publication
@@ -139,10 +139,10 @@ service-backed cases are skipped.
 
 Without GitHub Packages credentials, Gradle and IDE/LSP sync resolve only
 `dev.yks` from Maven Local. Publish the pinned engine once from a YKS checkout
-at `v0.2.20`; dependency verification still checks its checksums:
+at `v0.2.21`; dependency verification still checks its checksums:
 
 ```sh
-./gradlew publishToMavenLocal -PreleaseVersion=0.2.20 -PbuildRevision="$(git rev-parse HEAD)"
+./gradlew publishToMavenLocal -PreleaseVersion=0.2.21 -PbuildRevision="$(git rev-parse HEAD)"
 ```
 
 See [JVM_COMPATIBILITY.md](JVM_COMPATIBILITY.md) for the compatibility boundary

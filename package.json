@@ -14,7 +14,7 @@
 		"benchmark:jvm:infra-ab": "HOCUSPOCUS_BENCHMARK_SCRIPT=./benchmark/compare-infrastructure.mjs bash scripts/benchmark-ab.sh"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.4.5",
+		"@biomejs/biome": "2.6.10",
 		"@hocuspocus/common": "4.7.1",
 		"@hocuspocus/extension-database": "4.7.1",
 		"@hocuspocus/extension-redis": "4.7.1",

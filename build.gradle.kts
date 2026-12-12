@@ -299,7 +299,7 @@ val consumerSmokeTest = tasks.register<GradleBuild>("consumerSmokeTest") {
 }
 
 val consumerKotlinCompatibilityTest = tasks.register<Exec>("consumerKotlinCompatibilityTest") {
-    description = "Consumes the published JVM modules with Norric's Kotlin compiler baseline."
+    description = "Consumes the published JVM modules with the Kotlin 2.3.21 compiler baseline."
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     dependsOn(
         subprojects

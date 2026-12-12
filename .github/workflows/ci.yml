@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
           repository: hwisu/yks
-          ref: 39931046c821c78199a227f102ddefc223d09af4
+          ref: 02e59afda08f640d6e9d3d8b7b6896fadae11e29
           path: yks
           fetch-depth: 0
 
@@ -82,8 +82,8 @@ jobs:
       - name: Verify the pinned YKS engine
         run: >-
           ./yks/gradlew -p yks check consumerSmokeTest publishToMavenLocal --no-daemon
-          -PreleaseVersion=0.2.20
-          -PbuildRevision=39931046c821c78199a227f102ddefc223d09af4
+          -PreleaseVersion=0.2.21
+          -PbuildRevision=02e59afda08f640d6e9d3d8b7b6896fadae11e29
 
       - name: Run JVM tests
         run: >-
