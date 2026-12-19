@@ -22,7 +22,7 @@ sqliteJdbc = "3.55.0.0"
 # Reject cyclic throwable proxies received through socket deserialization.
 logback = "1.6.8"
 junit = "6.1.3"
-yks = "0.2.21"
+yks = "0.2.22"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
