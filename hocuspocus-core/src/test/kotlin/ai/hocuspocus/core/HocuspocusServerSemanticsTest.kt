@@ -510,6 +510,42 @@ class HocuspocusServerSemanticsTest {
     }
 
     @Test
+    fun `a cancelled debounce job cannot start a second store while disconnect flushes`() = runBlocking {
+        lateinit var scheduler: DocumentStoreScheduler<Unit>
+        lateinit var worker: Thread
+        val stores = AtomicInteger()
+        val dispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                // markDirty still holds the scheduler monitor here. Let the job start
+                // and block on that monitor, then retire it before it can read the deadline.
+                worker = Thread.ofPlatform().daemon().start(block)
+                val deadline = System.nanoTime() + 5.seconds.inWholeNanoseconds
+                while (worker.state != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+                    Thread.sleep(1)
+                }
+                scheduler.cancelPendingStore()
+            }
+        }
+        scheduler = DocumentStoreScheduler(
+            scope = CoroutineScope(coroutineContext + dispatcher),
+            configuration = HocuspocusConfiguration(documentFactory = fakeDocumentFactory()),
+            onStore = {
+                scheduler.performStore { _, _ ->
+                    stores.incrementAndGet()
+                    kotlinx.coroutines.yield()
+                }
+            },
+            onError = { throw it },
+        )
+        scheduler.markDirty(Unit, TransactionOrigin.Local(Unit), awaitChangeHook = false)
+        worker.join(5_000)
+        assertFalse(worker.isAlive)
+        assertEquals(0, stores.get())
+        scheduler.flush()
+        assertEquals(1, stores.get())
+    }
+
+    @Test
     fun `document unload waits for change hooks scheduled by completed mutations`() = runBlocking {
         val changeStarted = CompletableDeferred<Unit>()
         val releaseChange = CompletableDeferred<Unit>()

@@ -65,7 +65,7 @@ internal class DocumentStoreScheduler<C : Any>(
             if (pendingStoreJob == null) {
                 lateinit var job: Job
                 job = scope.launch(start = CoroutineStart.LAZY) {
-                    awaitStoreDeadline(job)
+                    if (!awaitStoreDeadline(job)) return@launch
                     runCatching { onStore() }
                         .onFailure { error ->
                             if (error !is CancellationException) onError(error)
@@ -89,16 +89,18 @@ internal class DocumentStoreScheduler<C : Any>(
     /**
      * Waits until the document has been quiet for [HocuspocusConfiguration.debounce]
      * or has been dirty for [HocuspocusConfiguration.maxDebounce], whichever comes first.
+     * Only the job that claims the deadline may store. A flush can cancel a job
+     * already waiting for stateLock before its first suspension.
      */
-    private suspend fun awaitStoreDeadline(job: Job) {
+    private suspend fun awaitStoreDeadline(job: Job): Boolean {
         while (true) {
             val wait = synchronized(stateLock) {
-                if (pendingStoreJob !== job) return
+                if (pendingStoreJob !== job) return false
                 val firstDirty = firstDirtyNanos
                 val lastDirty = lastDirtyNanos
                 if (firstDirty == null || lastDirty == null) {
                     pendingStoreJob = null
-                    return
+                    return false
                 }
                 val now = System.nanoTime()
                 val elapsedFromFirst = (now - firstDirty).nanoseconds
@@ -111,7 +113,7 @@ internal class DocumentStoreScheduler<C : Any>(
                     if (remaining == Duration.ZERO) pendingStoreJob = null
                 }
             }
-            if (wait == Duration.ZERO) return
+            if (wait == Duration.ZERO) return true
             delay(wait)
         }
     }
