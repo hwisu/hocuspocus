@@ -5,6 +5,26 @@ import path from "node:path";
 import test from "node:test";
 import { checkMavenDependencies, collectMavenDependencies } from "./check-runtime-vulnerabilities.mjs";
 
+test("fresh Gradle builds retain both Maven and Gradle BOM descriptors", () => {
+  const missing = [];
+  for (const dir of ["gradle", "consumer-smoke/gradle"]) {
+    const xml = fs.readFileSync(path.resolve(import.meta.dirname, "..", dir, "verification-metadata.xml"), "utf8");
+    const components = xml.matchAll(/<component group="[^"]+" name="([^"]+)" version="([^"]+)">/gu);
+    for (const [, name, version] of components) {
+      const artifacts = [];
+      if (name === "kotlinx-coroutines-core-jvm") artifacts.push(`kotlinx-coroutines-bom-${version}.pom`);
+      if (["bc-jdk18on-bom", "junit-bom", "opentelemetry-bom"].includes(name)) {
+        artifacts.push(`${name}-${version}.pom`, `${name}-${version}.module`);
+      }
+      for (const artifact of artifacts) {
+        const entry = xml.split(`<artifact name="${artifact}">`)[1]?.split("</artifact>")[0];
+        if (!/<sha256 value="[a-f0-9]{64}"/u.test(entry)) missing.push(`${dir}: ${artifact}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
 test("checks consumer plugins and build dependencies even when runtime dependencies are clean", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "hocuspocus-dependency-audit-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

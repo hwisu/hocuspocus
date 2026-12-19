@@ -8,13 +8,13 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| JVM release | `0.1.15` |
-| Source build | `0.1.15-SNAPSHOT` |
+| JVM release | `0.1.16` |
+| Source build | `0.1.16-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
 | Source CRDT engine | YKS `0.2.22` |
 | Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.9.4, Ktor 3.6.2 |
 
-Release `0.1.15` adopts YKS `0.2.22` for overlapping full updates. It also fixes
+Release `0.1.16` adopts YKS `0.2.22` for overlapping full updates. It also fixes
 change-hook retries and timeouts, reports previously unopened roots on incoming
 edits, respects ignored awareness IDs, and copies borrowed receive buffers.
 
@@ -77,14 +77,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.15")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.15")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.16")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.16")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.15-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.16-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 
