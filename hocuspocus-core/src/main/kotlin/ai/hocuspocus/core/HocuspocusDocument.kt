@@ -10,6 +10,7 @@ import ai.hocuspocus.protocol.MessageType
 import ai.hocuspocus.protocol.ProtocolException
 import ai.hocuspocus.protocol.SyncMessageType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,6 +36,9 @@ public class HocuspocusDocument<C : Any> internal constructor(
     private val directConnections: AtomicInteger = AtomicInteger()
     private val disconnectsInProgress: AtomicInteger = AtomicInteger()
     private val pendingChangeHooks: MutableSet<Deferred<Boolean>> = ConcurrentHashMap.newKeySet()
+    private val failedChangeHooks: MutableList<FailedChange<C>> = mutableListOf()
+    private var failedChangeBytes: Long = 0
+    private var retryOverflow: Boolean = false
     private val pendingBroadcastUpdates: MutableList<ByteArray> = mutableListOf()
     private val pendingAwarenessClientIds: MutableSet<Long> = linkedSetOf()
     private var pendingBroadcastBytes: Long = 0
@@ -227,7 +231,7 @@ public class HocuspocusDocument<C : Any> internal constructor(
         return connectionsCount == 0
     }
 
-    /** Returns the onChange hooks this update started; each completes true when every hook succeeded. */
+    /** Snapshot dependencies under the same lock that commits and hands off updates. */
     internal fun applyClientUpdate(
         connection: HocuspocusConnection<C>,
         update: ByteArray,
@@ -236,10 +240,46 @@ public class HocuspocusDocument<C : Any> internal constructor(
         val origin = connection.transactionOrigin
         return withMutationLock {
             ensureWritable()
-            mutateAndDeliver(origin, connection, connection.context) {
-                crdt.applyUpdate(update, origin)
+            var earlier: List<Deferred<Boolean>> = emptyList()
+            val started = mutateAndDeliver(origin, connection, connection.context) {
+                val emitted = crdt.applyUpdate(update, origin)
+                if (server.configuration.acknowledgeAfterChangeHooks) {
+                    earlier = changeDependencies()
+                }
+                emitted
             }
+            if (earlier.isEmpty()) started else earlier + started
         }
+    }
+
+    private data class FailedChange<C : Any>(val payload: ChangePayload<C>, val hookIndex: Int)
+
+    internal fun rememberFailedChange(payload: ChangePayload<C>, hookIndex: Int) = withMutationLock {
+        if (retryOverflow) return@withMutationLock
+        val config = server.configuration
+        // Bound retained deltas during an outage. Never claim success for a lost retry.
+        if (
+            failedChangeHooks.size >= config.maxEstablishedQueueMessages ||
+            failedChangeBytes + payload.update.size > config.maxEstablishedQueueSize
+        ) {
+            retryOverflow = true
+            failedChangeHooks.clear()
+            return@withMutationLock
+        }
+        failedChangeHooks += FailedChange(payload, hookIndex)
+        failedChangeBytes += payload.update.size
+    }
+
+    private fun changeDependencies(): List<Deferred<Boolean>> {
+        if (retryOverflow) return listOf(CompletableDeferred(false))
+        val running = pendingChangeHooks.filterNot { it.isCompleted }
+        if (failedChangeHooks.isEmpty()) return running
+        // Yjs emits no delta for a duplicate or empty StepTwo. Resume the original
+        // hook chain without reapplying or rebroadcasting the failed edit.
+        val retries = failedChangeHooks.toList()
+        failedChangeHooks.clear()
+        failedChangeBytes = 0
+        return running + retries.map { server.startChangeHooks(it.payload, null, it.hookIndex) }
     }
 
     internal fun containsUpdate(update: ByteArray): Boolean = withMutationLock {
@@ -309,6 +349,7 @@ public class HocuspocusDocument<C : Any> internal constructor(
         withMutationLock {
             ensureWritable()
             val remainingStates = states.toMutableMap()
+            ignoredClientIds.forEach(remainingStates::remove)
             val rewritten = entries.asSequence()
                 .filterNot { entry -> entry.clientId in ignoredClientIds }
                 .mapNotNull { entry ->
@@ -391,8 +432,6 @@ public class HocuspocusDocument<C : Any> internal constructor(
     }
 
     internal fun isDirty(): Boolean = storeScheduler.isDirty()
-
-    internal fun runningChangeHooks(): List<Deferred<Boolean>> = pendingChangeHooks.toList()
 
     internal fun trackChangeHook(job: Deferred<Boolean>, generation: Long?) {
         pendingChangeHooks += job

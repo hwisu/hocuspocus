@@ -15,6 +15,7 @@ import ai.hocuspocus.core.HocuspocusRequest
 import ai.hocuspocus.core.HocuspocusServer
 import ai.hocuspocus.core.MessageHookPayload
 import ai.hocuspocus.core.SocketTransport
+import ai.hocuspocus.core.StatelessPayload
 import ai.hocuspocus.core.StorePayload
 import ai.hocuspocus.core.TokenSyncPayload
 import ai.hocuspocus.core.TransactionOrigin
@@ -51,6 +52,7 @@ import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -63,6 +65,58 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class HocuspocusServerIntegrationTest {
+    @Test
+    fun `queued frames retain their payload when the caller reuses its receive buffer`() = runBlocking {
+        val received = CompletableDeferred<String>()
+        val fixture = server(object : HocuspocusExtension<Unit> {
+            override suspend fun onStateless(payload: StatelessPayload<Unit>) {
+                received.complete(payload.payload)
+            }
+        })
+        try {
+            val bytes = FrameCodec.encode(
+                RoutingKey("queued"),
+                MessageType.Stateless,
+                Lib0Writer().writeVarString("abc").toByteArray(),
+            )
+            fixture.session.handleBinary(bytes)
+            bytes[bytes.lastIndex] = 'X'.code.toByte()
+            fixture.session.handleBinary(authFrame("queued"))
+            assertEquals("abc", withTimeout(2.seconds) { received.await() })
+        } finally {
+            fixture.server.shutdown()
+        }
+    }
+
+    @Test
+    fun `ignored awareness states cannot reappear as hook additions or advance clocks`() = runBlocking {
+        var ignore = false
+        val fixture = server(object : HocuspocusExtension<Unit> {
+            override suspend fun beforeHandleAwareness(payload: AwarenessHookPayload<Unit>) {
+                if (ignore) {
+                    payload.ignoredClientIds += setOf(7L, 8L)
+                    payload.states[9] = buildJsonObject { put("name", "added") }
+                }
+            }
+        })
+        try {
+            val direct = fixture.server.openDirectConnection("awareness", Unit)
+            val original = AwarenessEntry(7, 1, buildJsonObject { put("name", "original") })
+            direct.document.applyRemoteAwareness(AwarenessCodec.encode(listOf(original)))
+            ignore = true
+            val ignored = buildJsonObject { put("name", "ignored") }
+            direct.document.applyRemoteAwareness(
+                AwarenessCodec.encode(listOf(AwarenessEntry(7, 2, ignored), AwarenessEntry(8, 1, ignored))),
+            )
+            val entries = AwarenessCodec.decode(direct.document.encodeAwarenessUpdate()).associateBy { it.clientId }
+            assertEquals(original, entries[7])
+            assertNull(entries[8])
+            assertEquals(buildJsonObject { put("name", "added") }, entries[9]?.state)
+        } finally {
+            fixture.server.shutdown()
+        }
+    }
+
     @Test
     fun `remote awareness crosses hooks with a redis origin and can be rewritten`() = runBlocking {
         val updated = CompletableDeferred<AwarenessUpdatePayload<Unit>>()
@@ -282,13 +336,8 @@ class HocuspocusServerIntegrationTest {
                 )
                 return withTimeout(2.seconds) { changes.receive() }
             }
-            suspend fun nextSyncStatus(): Int? = withTimeoutOrNull(500.milliseconds) {
-                var frame = FrameCodec.decode(fixture.transport.outgoing.receive())
-                while (frame.type != MessageType.SyncStatus) {
-                    frame = FrameCodec.decode(fixture.transport.outgoing.receive())
-                }
-                Lib0Reader(frame.payload).readVarUint().toInt()
-            }
+            suspend fun nextSyncStatus(): Int? =
+                withTimeoutOrNull(500.milliseconds) { fixture.transport.syncStatus() }
 
             val saved = sendEdit("saved")
             assertNull(nextSyncStatus(), "acknowledged before onChange finished")
@@ -302,6 +351,139 @@ class HocuspocusServerIntegrationTest {
         } finally {
             releases.forEach { it.complete(Unit) }
             fixture.server.shutdown()
+        }
+    }
+
+    @Test
+    fun `failed change hooks retry from the failed extension before acknowledging duplicate updates`() = runBlocking {
+        val calls = AtomicInteger()
+        val delivered = mutableListOf<ChangePayload<Unit>>()
+        val retry = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val first = object : HocuspocusExtension<Unit> {
+            override suspend fun onChange(payload: ChangePayload<Unit>) {
+                calls.incrementAndGet()
+            }
+        }
+        val second = object : HocuspocusExtension<Unit> {
+            override suspend fun onChange(payload: ChangePayload<Unit>) {
+                delivered += payload
+                if (delivered.size == 1) error("write failed")
+                retry.complete(Unit)
+                release.await()
+            }
+        }
+        val transport = FakeTransport()
+        val server = HocuspocusServer(
+            HocuspocusConfiguration(
+                documentFactory = YksDocumentFactory(),
+                authenticator = testAuthenticator,
+                extensions = listOf(first, second),
+                acknowledgeAfterChangeHooks = true,
+                onError = {},
+            ),
+        )
+        val client = YDoc(clientId = 13, gc = false)
+        try {
+            val session = server.openSession(transport, HocuspocusRequest("ws://test/collab"), Unit)
+            session.handleBinary(authFrame("retry"))
+            client.getText("body").insert(0, "saved once")
+            val bytes = client.encodeStateAsUpdate()
+            val edit = FrameCodec.encodeSync(RoutingKey("retry"), SyncMessageType.Update, bytes)
+            session.handleBinary(edit)
+            assertEquals(0, transport.syncStatus())
+            session.handleBinary(edit)
+            withTimeout(2.seconds) { retry.await() }
+            // A reconnect can send an empty diff while the original delta is still being stored.
+            session.handleBinary(FrameCodec.encodeSync(RoutingKey("retry"), SyncMessageType.StepTwo, byteArrayOf(0, 0)))
+            assertNull(withTimeoutOrNull(150.milliseconds) { transport.syncStatus() })
+            release.complete(Unit)
+            assertEquals(1, transport.syncStatus())
+            assertEquals(1, transport.syncStatus())
+            session.handleBinary(edit)
+            assertEquals(1, transport.syncStatus())
+            assertEquals(1, calls.get())
+            assertEquals(2, delivered.size)
+            assertContentEquals(delivered.first().update, delivered.last().update)
+            assertSame(delivered.first().connection, delivered.last().connection)
+            assertEquals(setOf("body"), delivered.last().changedRootNames)
+        } finally {
+            release.complete(Unit)
+            client.destroy()
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `hook timeout replies unsaved and a later sync step two retries the original change`() = runBlocking {
+        val calls = AtomicInteger()
+        val fixture = server(
+            object : HocuspocusExtension<Unit> {
+                override suspend fun onChange(payload: ChangePayload<Unit>) {
+                    if (calls.incrementAndGet() == 1) withTimeout(20.milliseconds) { delay(1.seconds) }
+                }
+            },
+            acknowledgeAfterChangeHooks = true,
+        )
+        val client = YDoc(clientId = 13, gc = false)
+        try {
+            fixture.session.handleBinary(authFrame("timeout"))
+            client.getText("body").insert(0, "saved on retry")
+            val key = RoutingKey("timeout")
+            val edit = FrameCodec.encodeSync(key, SyncMessageType.Update, client.encodeStateAsUpdate())
+            fixture.session.handleBinary(edit)
+            assertEquals(0, fixture.transport.syncStatus())
+            fixture.session.handleBinary(FrameCodec.encodeSync(key, SyncMessageType.StepTwo, byteArrayOf(0, 0)))
+            assertEquals(1, fixture.transport.syncStatus())
+            assertEquals(2, calls.get())
+        } finally {
+            client.destroy()
+            fixture.server.shutdown()
+        }
+    }
+
+    @Test
+    fun `exhausted change retry capacity never acknowledges an unstored update`() = runBlocking {
+        val started = Channel<Unit>(Channel.UNLIMITED)
+        val release = CompletableDeferred<Unit>()
+        val transport = FakeTransport()
+        val server = HocuspocusServer(
+            HocuspocusConfiguration(
+                documentFactory = YksDocumentFactory(),
+                authenticator = testAuthenticator,
+                acknowledgeAfterChangeHooks = true,
+                maxEstablishedQueueMessages = 1,
+                extensions = listOf(object : HocuspocusExtension<Unit> {
+                    override suspend fun onChange(payload: ChangePayload<Unit>) {
+                        started.send(Unit)
+                        release.await()
+                        error("storage unavailable")
+                    }
+                }),
+                onError = {},
+            ),
+        )
+        val client = YDoc(clientId = 14, gc = false)
+        try {
+            val session = server.openSession(transport, HocuspocusRequest("ws://test/collab"), Unit)
+            session.handleBinary(authFrame("limit"))
+            val key = RoutingKey("limit")
+            repeat(2) {
+                val before = client.encodeStateVector()
+                client.getText("body").insert(0, "a")
+                val edit = FrameCodec.encodeSync(key, SyncMessageType.Update, client.encodeStateAsUpdate(before))
+                session.handleBinary(edit)
+                withTimeout(2.seconds) { started.receive() }
+            }
+            release.complete(Unit)
+            repeat(2) { assertEquals(0, transport.syncStatus()) }
+            session.handleBinary(FrameCodec.encodeSync(key, SyncMessageType.StepTwo, byteArrayOf(0, 0)))
+            assertEquals(0, transport.syncStatus())
+            assertTrue(started.tryReceive().isFailure)
+        } finally {
+            release.complete(Unit)
+            client.destroy()
+            server.shutdown()
         }
     }
 
@@ -1232,5 +1414,11 @@ class HocuspocusServerIntegrationTest {
         }
 
         suspend fun receive(): ByteArray = withTimeout(2.seconds) { outgoing.receive() }
+
+        suspend fun syncStatus(): Int = withTimeout(2.seconds) {
+            var frame = FrameCodec.decode(outgoing.receive())
+            while (frame.type != MessageType.SyncStatus) frame = FrameCodec.decode(outgoing.receive())
+            Lib0Reader(frame.payload).readVarUint().toInt()
+        }
     }
 }

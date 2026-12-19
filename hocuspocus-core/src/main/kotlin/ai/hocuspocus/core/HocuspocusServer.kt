@@ -11,6 +11,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -325,18 +326,34 @@ public class HocuspocusServer<C : Any>(
             origin,
             changedRootNames,
         )
+        return startChangeHooks(payload, generation, 0)
+    }
+
+    internal fun startChangeHooks(
+        payload: ChangePayload<C>,
+        generation: Long?,
+        startIndex: Int,
+    ): Deferred<Boolean> {
+        val handlers = extensionsByHook.getValue(ExtensionHook.OnChange)
         val hooks = scope.async {
+            var index = startIndex
             try {
-                runHooks(ExtensionHook.OnChange) { extension -> extension.onChange(payload) }
+                while (index < handlers.size) {
+                    handlers[index].onChange(payload)
+                    index++
+                }
                 true
-            } catch (error: CancellationException) {
-                throw error
             } catch (error: Throwable) {
+                // A hook's own timeout is a failed write. Preserve cancellation of the server job.
+                ensureActive()
+                if (configuration.acknowledgeAfterChangeHooks && payload.connection != null) {
+                    payload.document.rememberFailedChange(payload, index)
+                }
                 reportError(error)
                 false
             }
         }
-        document.trackChangeHook(hooks, generation)
+        payload.document.trackChangeHook(hooks, generation)
         return hooks
     }
 

@@ -10,7 +10,6 @@ import ai.hocuspocus.core.CrdtUpdate
 import ai.hocuspocus.core.TransactionOrigin
 import ai.hocuspocus.core.shouldSkipStoreHooks
 import dev.yks.AbstractStruct
-import dev.yks.AbstractYType
 import dev.yks.GC
 import dev.yks.ItemStruct
 import dev.yks.Skip
@@ -19,6 +18,8 @@ import dev.yks.YDocOptions
 import dev.yks.YDocRuntimeOptions
 import dev.yks.YStandardUpdatePolicy
 import dev.yks.YThreadAccessPolicy
+import dev.yks.YTransactionEvent
+import dev.yks.YUnopenedRoot
 import dev.yks.isParentOf
 import dev.yks.snapshot
 import dev.yks.snapshotContainsUpdate
@@ -112,7 +113,7 @@ public class YksCrdtDocument(
                 updates[index] = CrdtUpdate(
                     update,
                     emittedOrigin,
-                    changedRootNames(doc, transaction?.changedTypes.orEmpty()),
+                    changedRootNames(doc, transaction),
                 )
             }
         } else {
@@ -136,13 +137,18 @@ public class YksCrdtDocument(
         check(!closed) { "CRDT document is closed" }
     }
 
-    private fun changedRootNames(
-        doc: YDoc,
-        changedTypes: Set<AbstractYType>,
-    ): Set<String> = doc.rootNames().filterTo(linkedSetOf()) { rootName ->
-        val root = doc.share[rootName] ?: return@filterTo false
-        changedTypes.any { changedType ->
-            changedType === root || isParentOf(root, changedType)
+    private fun changedRootNames(doc: YDoc, transaction: YTransactionEvent?): Set<String> {
+        if (transaction == null) return emptySet()
+        // YKS omits unopened roots from changedTypes. Only materialize the struct
+        // views when we encounter one, without guessing its concrete Yjs type.
+        val parents by lazy(LazyThreadSafetyMode.NONE) {
+            val names = transaction.addedStructs.mapTo(mutableSetOf()) { it.parent }
+            transaction.deletedStructs.mapTo(names) { it.parent }
+        }
+        return doc.rootNames().filterTo(linkedSetOf()) { rootName ->
+            val root = doc.share[rootName] ?: return@filterTo false
+            (root is YUnopenedRoot && rootName in parents) ||
+                transaction.changedTypes.any { it === root || isParentOf(root, it) }
         }
     }
 }

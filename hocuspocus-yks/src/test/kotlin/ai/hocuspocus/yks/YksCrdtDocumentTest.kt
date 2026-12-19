@@ -162,6 +162,30 @@ class YksCrdtDocumentTest {
     }
 
     @Test
+    fun `overlapping full updates preserve new content and report only changed unopened roots`() {
+        val client = YDoc(clientId = 1)
+        val target = YksDocumentFactory().create(CrdtDocumentOptions())
+        val origin = TransactionOrigin.Connection("socket", "doc")
+        try {
+            val text = client.getText("body")
+            text.insert(0, "a")
+            client.getMap("meta").set("title", "same")
+            fun sync() = target.applyUpdate(client.encodeStateAsUpdate(), origin)
+            assertEquals(setOf("body", "meta"), sync().single().changedRootNames)
+            text.insert(1, "b😀")
+            assertEquals(setOf("body"), sync().single().changedRootNames)
+            assertContentEquals(client.encodeStateVector(), target.encodeStateVector())
+            assertTrue(sync().isEmpty())
+            text.delete(0, 1)
+            assertEquals(setOf("body"), sync().single().changedRootNames)
+            assertEquals("b😀", target.requireYDoc().getText("body").toString())
+        } finally {
+            target.close()
+            client.destroy()
+        }
+    }
+
+    @Test
     fun `captures local transaction update through a typed native document`() {
         val target = YksDocumentFactory().create(CrdtDocumentOptions(garbageCollection = false))
 

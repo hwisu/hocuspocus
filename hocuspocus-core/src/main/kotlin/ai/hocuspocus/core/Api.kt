@@ -103,7 +103,9 @@ public data class HocuspocusConfiguration<C : Any>(
     val maxAwarenessClientsPerConnection: Int = minOf(128, maxAwarenessClientsPerDocument),
     /**
      * Sends a client update's SyncStatus only after the onChange hooks running at that point finish,
-     * and reports the update as unsaved when one of them fails. Off by default to match
+     * and reports the update as unsaved on failure or timeout. The next writable sync retries
+     * failed client hooks from the failing extension. Implement idempotent writes in onChange.
+     * This does not await debounced onStoreDocument writes. Off by default to match
      * `@hocuspocus/server`, which acknowledges an update as soon as it is applied in memory.
      */
     val acknowledgeAfterChangeHooks: Boolean = false,

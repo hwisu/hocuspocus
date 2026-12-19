@@ -306,12 +306,11 @@ public class HocuspocusConnection<C : Any> internal constructor(
         }
     }
 
-    // Also waits for earlier hooks that are still running, because this update may depend on changes they have not stored.
     private fun acknowledge(changeHooks: List<Deferred<Boolean>>) {
-        if (!session.server.configuration.acknowledgeAfterChangeHooks) return sendSyncStatus(true)
-        val pending = (changeHooks + document.runningChangeHooks()).distinct()
-        if (pending.isEmpty()) return sendSyncStatus(true)
-        session.server.scope.launch { sendSyncStatus(pending.awaitAll().all { it }) }
+        if (!session.server.configuration.acknowledgeAfterChangeHooks || changeHooks.isEmpty()) {
+            return sendSyncStatus(true)
+        }
+        session.server.scope.launch { sendSyncStatus(changeHooks.awaitAll().all { it }) }
     }
 
     private suspend fun handleAwareness(frame: HocuspocusFrameView) {
