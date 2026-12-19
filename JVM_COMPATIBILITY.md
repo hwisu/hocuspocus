@@ -36,10 +36,10 @@ checks npm version and source commit, scenario totals, target files, minimum
 test counts, and JUnit discovery. Several upstream assertions intentionally map
 to one lifecycle contract; the matrix is not a one-test-per-assertion claim.
 
-The `0.1.14-SNAPSHOT` source build targets the published YKS `0.2.21` release.
+The `0.1.15-SNAPSHOT` source build targets the published YKS `0.2.22` release.
 Hocuspocus and YKS use Kotlin 2.4.21 and Gradle 9.9.4. Standalone consumers
 also verify the Kotlin 2.3.21 compiler baseline through the Build Tools API
-without loading the old Gradle plugin. The YKS `v0.2.21` source commit is pinned
+without loading the old Gradle plugin. The YKS `v0.2.22` source commit is pinned
 consistently in CI, soak, and publication workflows.
 
 Hocuspocus uses only standard Yjs updates. YKS-specific lossless envelopes and

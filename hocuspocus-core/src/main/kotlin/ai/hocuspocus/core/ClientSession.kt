@@ -120,8 +120,10 @@ public class ClientSession<C : Any> internal constructor(
             terminate(CloseEvents.MessageTooBig)
             return
         }
+        // The queued view outlives this call. Only the owned API transfers its backing array.
+        val input = if (ownsBytes) bytes else bytes.copyOf()
         val frame = try {
-            FrameCodec.decodeView(bytes, frameLimits)
+            FrameCodec.decodeView(input, frameLimits)
         } catch (error: Throwable) {
             server.reportError(error)
             terminate(CloseEvents.Unauthorized)
@@ -133,11 +135,7 @@ public class ClientSession<C : Any> internal constructor(
         }
         val rawKey = frame.rawRoutingKey
         val inbound = InboundFrame(
-            rawMessage = if (server.hasMessageHooks) {
-                if (ownsBytes) bytes else bytes.copyOf()
-            } else {
-                null
-            },
+            rawMessage = if (server.hasMessageHooks) input else null,
             frame = frame,
             size = bytes.size,
         )

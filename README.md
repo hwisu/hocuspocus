@@ -8,17 +8,29 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| JVM release | `0.1.14` |
-| Source build | `0.1.14-SNAPSHOT` |
+| JVM release | `0.1.15` |
+| Source build | `0.1.15-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
-| Source CRDT engine | YKS `0.2.21` |
+| Source CRDT engine | YKS `0.2.22` |
 | Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.9.4, Ktor 3.6.2 |
 
-Release `0.1.14` adds the opt-in `HocuspocusConfiguration.acknowledgeAfterChangeHooks`.
-When enabled, the SyncStatus for a client update waits for the `onChange` hooks it
-started (and hooks still running from earlier updates) and reports `0` when one fails,
-so an acknowledged edit has been stored. The default still acknowledges on apply,
-matching `@hocuspocus/server` `4.7.x`.
+Release `0.1.15` adopts YKS `0.2.22` for overlapping full updates. It also fixes
+change-hook retries and timeouts, reports previously unopened roots on incoming
+edits, respects ignored awareness IDs, and copies borrowed receive buffers.
+
+Since `0.1.14`, applications that store edits in `onChange` can enable
+`HocuspocusConfiguration.acknowledgeAfterChangeHooks`. A writable Update or
+SyncStep2 waits for its change hooks and earlier outstanding hooks before
+reporting SyncStatus. A failure or hook timeout returns `0`. The next writable
+sync resumes failed client hooks at the failing extension with the original
+delta, even if the client sends an empty diff. Make writes idempotent because
+a timeout can occur after a write commits. Retries stay in memory until unload.
+If the retained retry backlog exceeds the configured established queue byte or
+message limit, the document reports unsaved until it is reloaded.
+
+This option does not wait for debounced `onStoreDocument` writes such as
+`DatabaseExtension`. By default the server acknowledges on apply, matching
+`@hocuspocus/server` `4.7.x`.
 
 Release `0.1.13` adopts YKS `0.2.20`: standard updates above the JavaScript safe
 integer range are rejected, deleted nested types are collected without stack
@@ -65,14 +77,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.14")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.14")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.15")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.15")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.14-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.15-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 
@@ -139,10 +151,10 @@ service-backed cases are skipped.
 
 Without GitHub Packages credentials, Gradle and IDE/LSP sync resolve only
 `dev.yks` from Maven Local. Publish the pinned engine once from a YKS checkout
-at `v0.2.21`; dependency verification still checks its checksums:
+at `v0.2.22`; dependency verification still checks its checksums:
 
 ```sh
-./gradlew publishToMavenLocal -PreleaseVersion=0.2.21 -PbuildRevision="$(git rev-parse HEAD)"
+./gradlew publishToMavenLocal -PreleaseVersion=0.2.22 -PbuildRevision="$(git rev-parse HEAD)"
 ```
 
 See [JVM_COMPATIBILITY.md](JVM_COMPATIBILITY.md) for the compatibility boundary
