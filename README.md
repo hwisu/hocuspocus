@@ -8,11 +8,16 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| JVM release | `0.1.17` |
-| Source build | `0.1.17-SNAPSHOT` |
+| JVM release | `0.1.18` |
+| Source build | `0.1.18-SNAPSHOT` |
 | Hocuspocus / Provider | `4.7.1` |
 | Source CRDT engine | YKS `0.2.22` |
-| Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.9.4, Ktor 3.6.2 |
+| Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.9.4, Ktor 3.6.3 |
+
+Version `0.1.18` cleans up Redis subscriptions and workers when a later load
+hook fails, so the next connection can reopen the document immediately.
+Overlapping unload and reopen operations keep the two instances separate.
+The release updates Ktor to 3.6.3, the AWS SDK to 2.61.7, and Logback to 1.6.10.
 
 Release `0.1.17` adopts YKS `0.2.22` for overlapping full updates. A cancelled
 debounce timer can no longer start a duplicate store during disconnect. It also fixes
@@ -78,14 +83,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.17")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.17")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.18")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.18")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.17-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.18-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 
@@ -127,6 +132,10 @@ limit no larger than `HocuspocusConfiguration.maxFrameSize`.
 - Change hooks identify affected document roots. Disconnect stores before
   unload, cleanup hooks are failure-isolated, and failed setup removes its
   partial route before sending a denial so immediate retries can authenticate.
+- Extensions can implement `onLoadDocumentFailure` to release resources for
+  an unpublished document. The hook runs even if the extension's own load
+  hook was skipped. Match resources by document instance. Normal unload
+  hooks only run for published documents.
 - A CRDT callback can fail after committing changes. Engines report those
   deltas in `CrdtMutationException`; the server broadcasts them and registers
   change/store hooks before rethrowing the original cause. This preserves

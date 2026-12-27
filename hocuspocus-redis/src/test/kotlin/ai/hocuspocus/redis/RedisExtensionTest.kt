@@ -2,12 +2,14 @@ package ai.hocuspocus.redis
 
 import ai.hocuspocus.core.ChangePayload
 import ai.hocuspocus.core.DatabaseExtension
+import ai.hocuspocus.core.DocumentHookPayload
 import ai.hocuspocus.core.DocumentStorage
 import ai.hocuspocus.core.HocuspocusConfiguration
 import ai.hocuspocus.core.HocuspocusExtension
 import ai.hocuspocus.core.HocuspocusRequest
 import ai.hocuspocus.core.HocuspocusServer
 import ai.hocuspocus.core.SocketTransport
+import ai.hocuspocus.core.UnloadDocumentPayload
 import ai.hocuspocus.protocol.AuthenticationCodec
 import ai.hocuspocus.protocol.AwarenessCodec
 import ai.hocuspocus.protocol.AwarenessEntry
@@ -77,6 +79,74 @@ class RedisExtensionTest {
         server.shutdown()
 
         assertEquals(0, creates)
+    }
+
+    @Test
+    fun `a later load failure releases the Redis subscription and allows immediate retry`() = runBlocking {
+        val broker = InMemoryRedisBroker()
+        val rejectOnce = object : HocuspocusExtension<Unit> {
+            var reject = true
+
+            override suspend fun afterLoadDocument(payload: DocumentHookPayload<Unit>) {
+                if (reject) {
+                    reject = false
+                    assertEquals(1L, broker.subscriberCount("test:retry"))
+                    error("load rejected")
+                }
+            }
+        }
+        val factory = RedisBusFactory(broker::newBus)
+        val server = newServer(factory, "test", "first", extraExtensions = listOf(rejectOnce))
+        val peer = newServer(factory, "test", "second")
+        try {
+            val error = assertFailsWith<IllegalStateException> {
+                server.openDirectConnection("retry", Unit)
+            }
+            assertEquals("load rejected", error.message)
+            assertEquals(0L, broker.subscriberCount("test:retry"))
+            val retry = server.openDirectConnection("retry", Unit)
+            val other = peer.openDirectConnection("retry", Unit)
+            retry.transactYks { it.getText("body").insert(0, "recovered") }
+            eventually { textValue(other.document.encodeStateAsUpdate()) == "recovered" }
+            retry.disconnect()
+            other.disconnect()
+            assertEquals(0L, broker.subscriberCount("test:retry"))
+        } finally {
+            server.shutdown()
+            peer.shutdown()
+        }
+    }
+
+    @Test
+    fun `late Redis cleanup cannot unsubscribe a replacement document`() = runBlocking {
+        val broker = InMemoryRedisBroker()
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val pauseUnload = object : HocuspocusExtension<Unit> {
+            override val priority: Int = 2_000
+
+            override suspend fun afterUnloadDocument(payload: UnloadDocumentPayload<Unit>) {
+                if (entered.complete(Unit)) release.await()
+            }
+        }
+        val server = newServer(RedisBusFactory(broker::newBus), "test", "node", extraExtensions = listOf(pauseUnload))
+        val first = server.openDirectConnection("shared", Unit)
+        val closing = async { first.disconnect() }
+        try {
+            withTimeout(2.seconds) {
+                entered.await()
+                val replacement = server.openDirectConnection("shared", Unit)
+                release.complete(Unit)
+                closing.await()
+                assertEquals(1L, broker.subscriberCount("test:shared"))
+                replacement.disconnect()
+                assertEquals(0L, broker.subscriberCount("test:shared"))
+            }
+        } finally {
+            release.complete(Unit)
+            closing.await()
+            server.shutdown()
+        }
     }
 
     @Test

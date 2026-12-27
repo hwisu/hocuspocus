@@ -338,6 +338,7 @@ public final class ai/hocuspocus/core/DatabaseExtension : ai/hocuspocus/core/Hoc
 	public fun onDestroy (Lai/hocuspocus/core/HocuspocusServer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onDisconnect (Lai/hocuspocus/core/DisconnectPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onLoadDocument (Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun onLoadDocumentFailure (Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStateless (Lai/hocuspocus/core/StatelessPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStoreDocument (Lai/hocuspocus/core/StorePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStoreDocumentFailure (Lai/hocuspocus/core/StoreFailurePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -583,6 +584,7 @@ public abstract interface class ai/hocuspocus/core/HocuspocusExtension {
 	public fun onDestroy (Lai/hocuspocus/core/HocuspocusServer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onDisconnect (Lai/hocuspocus/core/DisconnectPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onLoadDocument (Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun onLoadDocumentFailure (Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStateless (Lai/hocuspocus/core/StatelessPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStoreDocument (Lai/hocuspocus/core/StorePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStoreDocumentFailure (Lai/hocuspocus/core/StoreFailurePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -611,6 +613,7 @@ public final class ai/hocuspocus/core/HocuspocusExtension$DefaultImpls {
 	public static fun onDestroy (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/HocuspocusServer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onDisconnect (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/DisconnectPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onLoadDocument (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun onLoadDocumentFailure (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onStateless (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/StatelessPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onStoreDocument (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/StorePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun onStoreDocumentFailure (Lai/hocuspocus/core/HocuspocusExtension;Lai/hocuspocus/core/StoreFailurePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

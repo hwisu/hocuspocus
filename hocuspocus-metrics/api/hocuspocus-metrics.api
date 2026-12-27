@@ -82,6 +82,7 @@ public final class ai/hocuspocus/metrics/StructuredMetricsExtension : ai/hocuspo
 	public fun onDestroy (Lai/hocuspocus/core/HocuspocusServer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onDisconnect (Lai/hocuspocus/core/DisconnectPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onLoadDocument (Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun onLoadDocumentFailure (Lai/hocuspocus/core/DocumentHookPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStateless (Lai/hocuspocus/core/StatelessPayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStoreDocument (Lai/hocuspocus/core/StorePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun onStoreDocumentFailure (Lai/hocuspocus/core/StoreFailurePayload;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

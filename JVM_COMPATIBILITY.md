@@ -36,7 +36,7 @@ checks npm version and source commit, scenario totals, target files, minimum
 test counts, and JUnit discovery. Several upstream assertions intentionally map
 to one lifecycle contract; the matrix is not a one-test-per-assertion claim.
 
-The `0.1.17-SNAPSHOT` source build targets the published YKS `0.2.22` release.
+The `0.1.18-SNAPSHOT` source build targets the published YKS `0.2.22` release.
 Hocuspocus and YKS use Kotlin 2.4.21 and Gradle 9.9.4. Standalone consumers
 also verify the Kotlin 2.3.21 compiler baseline through the Build Tools API
 without loading the old Gradle plugin. The YKS `v0.2.22` source commit is pinned
@@ -50,7 +50,8 @@ The 4.7.1 patch contracts include:
 - Authenticated Ktor sessions use Ktor's native Ping/Pong deadline when its pinger is enabled. Healthy silent clients stay connected; disabling the pinger restores the core idle timer. The core authentication deadline is never delegated. Custom transports can report control-frame activity with `ClientSession.touch()` or implement `HeartbeatSocketTransport` when they enforce their own heartbeat timeout.
 - Completion or rejection of an authentication hook after its route closes cannot load a document, establish a connection, or send an authentication response.
 - Awareness hooks inspect and veto inbound tombstones through `removedClients`. Removing an ID from this set leaves its clock and state unchanged; `ignoredClientIds` remains available for compatibility. No scratch awareness instance is created.
-- Failed load hooks destroy unpublished documents and allow a fresh retry. The self-apply optimization is inapplicable because JVM hooks return bytes rather than document objects.
+- Failed loads run the JVM-specific `onLoadDocumentFailure` cleanup hook and destroy the unpublished document before releasing waiters. The original load error is preserved. Redis releases its subscription and workers before a retry. Normal unload callbacks remain exclusive to published documents.
+- JVM load hooks return bytes, so the upstream self-apply optimization for document objects does not apply.
 
 The browser provider's page-hide flush and reconnect fixes are consumed through the pinned official 4.7.1 package.
 

@@ -50,7 +50,7 @@ public class HocuspocusServer<C : Any>(
     private val documentsMutex: Mutex = Mutex()
     private val documents: ConcurrentHashMap<String, HocuspocusDocument<C>> = ConcurrentHashMap()
     private val loadingDocuments: MutableMap<String, CompletableDeferred<HocuspocusDocument<C>>> = linkedMapOf()
-    private val unloadingDocuments: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val unloadingDocuments: MutableSet<HocuspocusDocument<C>> = ConcurrentHashMap.newKeySet()
     private val sessions: ConcurrentHashMap<String, ClientSession<C>> = ConcurrentHashMap()
     private val directConnections: ConcurrentHashMap<String, DirectConnection<C>> = ConcurrentHashMap()
 
@@ -499,27 +499,14 @@ public class HocuspocusServer<C : Any>(
         if (!ownsLoad) return deferred.await()
 
         try {
-            val loaded = loadDocument(attempt)
-            val published = lifecycleMutex.withLock {
-                if (closed.get()) {
-                    false
-                } else {
-                    documentsMutex.withLock {
-                        documents[loaded.name] = loaded
-                        loadingDocuments.remove(loaded.name)
-                    }
-                    true
-                }
-            }
-            if (!published) {
-                loaded.destroy()
-                error("Hocuspocus server is closed")
-            }
+            val loaded = loadAndPublishDocument(attempt)
             deferred.complete(loaded)
             return loaded
         } catch (error: Throwable) {
-            documentsMutex.withLock { loadingDocuments.remove(attempt.routingKey.documentName) }
-            deferred.completeExceptionally(error)
+            withContext(NonCancellable) {
+                documentsMutex.withLock { loadingDocuments.remove(attempt.routingKey.documentName) }
+                deferred.completeExceptionally(error)
+            }
             throw error
         }
     }
@@ -532,7 +519,8 @@ public class HocuspocusServer<C : Any>(
             documents[document.name] === document
         }
         if (!isCurrentDocument) return DocumentUnloadResult.Retained
-        if (!unloadingDocuments.add(document.name)) return DocumentUnloadResult.InProgress
+        // A replacement can be loaded under the same name while afterUnloadDocument runs.
+        if (!unloadingDocuments.add(document)) return DocumentUnloadResult.InProgress
         try {
             if (!force && document.connectionsCount > 0) return DocumentUnloadResult.Retained
             document.awaitMutations()
@@ -561,7 +549,7 @@ public class HocuspocusServer<C : Any>(
             }
             return DocumentUnloadResult.Unloaded
         } finally {
-            unloadingDocuments.remove(document.name)
+            unloadingDocuments.remove(document)
         }
     }
 
@@ -573,7 +561,7 @@ public class HocuspocusServer<C : Any>(
         directConnections.remove(connection.id, connection)
     }
 
-    private suspend fun loadDocument(attempt: ConnectionAttempt<C>): HocuspocusDocument<C> {
+    private suspend fun loadAndPublishDocument(attempt: ConnectionAttempt<C>): HocuspocusDocument<C> {
         var options = configuration.documentOptions
         for (extension in extensionsByHook.getValue(ExtensionHook.OnCreateDocument)) {
             extension.onCreateDocument(CreateDocumentPayload(attempt, options))?.let { options = it }
@@ -597,9 +585,29 @@ public class HocuspocusServer<C : Any>(
             runHooks(ExtensionHook.AfterLoadDocument) { extension ->
                 extension.afterLoadDocument(payload)
             }
+            lifecycleMutex.withLock {
+                check(!closed.get()) { "Hocuspocus server is closed" }
+                documentsMutex.withLock {
+                    documents[document.name] = document
+                    loadingDocuments.remove(document.name)
+                }
+            }
             return document
         } catch (error: Throwable) {
-            document.destroy()
+            // Keep the load slot until cleanup finishes so an immediate retry
+            // cannot inherit subscriptions or pending work from the failed load.
+            withContext(NonCancellable) {
+                try {
+                    runAllHooks(ExtensionHook.OnLoadDocumentFailure) { it.onLoadDocumentFailure(payload) }
+                } catch (cleanupError: Throwable) {
+                    if (cleanupError !== error) error.addSuppressed(cleanupError)
+                }
+                try {
+                    document.destroy()
+                } catch (closeError: Throwable) {
+                    if (closeError !== error) error.addSuppressed(closeError)
+                }
+            }
             throw error
         }
     }
@@ -687,6 +695,7 @@ internal enum class ExtensionHook(
     OnCreateDocument("onCreateDocument"),
     OnLoadDocument("onLoadDocument"),
     AfterLoadDocument("afterLoadDocument"),
+    OnLoadDocumentFailure("onLoadDocumentFailure"),
     BeforeHandleMessage("beforeHandleMessage"),
     AfterHandleMessage("afterHandleMessage"),
     BeforeHandleAwareness("beforeHandleAwareness"),

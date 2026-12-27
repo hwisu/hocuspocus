@@ -108,6 +108,11 @@ public class StructuredMetricsExtension<C : Any>(
         )
     }
 
+    override suspend fun onLoadDocumentFailure(payload: DocumentHookPayload<C>) {
+        loadStarted.remove(payload.document.name)
+        emit("hocuspocus.documents", MetricKind.Gauge, payload.server.documentsCount.toDouble())
+    }
+
     override suspend fun onChange(payload: ChangePayload<C>) {
         val labels = attributes(payload.document.name) +
             ("origin" to payload.transactionOrigin.metricName())

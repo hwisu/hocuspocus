@@ -110,6 +110,82 @@ class HocuspocusServerSemanticsTest {
     }
 
     @Test
+    fun `failed load cleanup preserves the original error and releases every resource`() = runBlocking {
+        val engine = FakeCrdtDocument()
+        val events = mutableListOf<String>()
+        val server = HocuspocusServer(
+            HocuspocusConfiguration(
+                documentFactory = CrdtDocumentFactory { engine },
+                extensions = listOf(
+                    object : HocuspocusExtension<Unit> {
+                        override suspend fun afterLoadDocument(payload: DocumentHookPayload<Unit>) {
+                            error("load failed")
+                        }
+
+                        override suspend fun onLoadDocumentFailure(payload: DocumentHookPayload<Unit>) {
+                            events += "first"
+                            error("cleanup failed")
+                        }
+                    },
+                    object : HocuspocusExtension<Unit> {
+                        override suspend fun onLoadDocumentFailure(payload: DocumentHookPayload<Unit>) {
+                            events += "second"
+                        }
+
+                        override suspend fun afterUnloadDocument(payload: UnloadDocumentPayload<Unit>) {
+                            events += "unload"
+                        }
+                    },
+                ),
+            ),
+        )
+        try {
+            val failure = assertFailsWith<IllegalStateException> {
+                server.openDirectConnection("rejected", Unit)
+            }
+            assertEquals("load failed", failure.message)
+            assertEquals("cleanup failed", failure.suppressed.single().message)
+            assertEquals(listOf("first", "second"), events)
+            assertTrue(engine.closed)
+            assertNull(server.document("rejected"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `a replacement can unload while the previous instance finishes cleanup`() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val server = HocuspocusServer(
+            HocuspocusConfiguration(
+                documentFactory = fakeDocumentFactory(),
+                extensions = listOf(object : HocuspocusExtension<Unit> {
+                    override suspend fun afterUnloadDocument(payload: UnloadDocumentPayload<Unit>) {
+                        if (entered.complete(Unit)) release.await()
+                    }
+                }),
+            ),
+        )
+        val original = server.openDirectConnection("reopened", Unit)
+        val closing = async { original.disconnect() }
+        try {
+            withTimeout(2.seconds) {
+                entered.await()
+                val replacement = server.openDirectConnection("reopened", Unit)
+                val document = replacement.document
+                replacement.disconnect()
+                assertTrue(document.isDestroyed)
+                assertNull(server.document("reopened"))
+            }
+        } finally {
+            release.complete(Unit)
+            closing.await()
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun `connection cannot overwrite or remove awareness owned by another connection`() = runBlocking {
         var ignoredSocketId: String? = null
         val server = HocuspocusServer(

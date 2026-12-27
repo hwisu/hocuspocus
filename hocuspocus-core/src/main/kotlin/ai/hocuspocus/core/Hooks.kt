@@ -159,6 +159,13 @@ public interface HocuspocusExtension<C : Any> {
 
     public suspend fun afterLoadDocument(payload: DocumentHookPayload<C>) {}
 
+    /**
+     * Releases resources for an unpublished document if loading or publication fails.
+     * This runs even if this extension's own load hooks have not run. Only release
+     * resources belonging to this document instance. Normal unload hooks do not run.
+     */
+    public suspend fun onLoadDocumentFailure(payload: DocumentHookPayload<C>) {}
+
     public suspend fun beforeHandleMessage(payload: MessageHookPayload<C>) {}
 
     public suspend fun afterHandleMessage(payload: MessageHookPayload<C>) {}

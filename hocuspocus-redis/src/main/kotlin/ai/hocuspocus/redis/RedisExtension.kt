@@ -28,12 +28,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.charset.StandardCharsets
 import java.util.UUID
@@ -110,7 +114,6 @@ public class RedisExtension<C : Any>(
     override val name: String = "redis"
 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val documents: ConcurrentHashMap<String, HocuspocusDocument<C>> = ConcurrentHashMap()
     private val inboxes: ConcurrentHashMap<String, RedisInbox> = ConcurrentHashMap()
     private val changePublishers: ConcurrentHashMap<String, ChangePublisher<C>> = ConcurrentHashMap()
     private val outbound: Channel<RedisPublication> = Channel(configuration.outboundQueueCapacity)
@@ -145,53 +148,41 @@ public class RedisExtension<C : Any>(
 
     override suspend fun afterLoadDocument(payload: DocumentHookPayload<C>) {
         val document = payload.document
-        documents[document.name] = document
-        val inbox = createInbox(document.name)
+        // The previous instance may still be inside an earlier unload hook.
+        inboxes[document.name]?.document?.let { previous ->
+            if (previous.isDestroyed) releaseDocument(previous)
+        }
+        val inbox = createInbox(document)
         if (inboxes.putIfAbsent(document.name, inbox) != null) {
-            documents.remove(document.name, document)
             stopInbox(inbox)
             error("Redis inbox already exists for ${document.name}")
         }
-        val changePublisher = createChangePublisher(document)
-        if (changePublishers.putIfAbsent(document.name, changePublisher) != null) {
-            documents.remove(document.name, document)
-            inboxes.remove(document.name, inbox)
-            stopInbox(inbox)
-            stopChangePublisher(changePublisher)
-            error("Redis change publisher already exists for ${document.name}")
+        changePublishers[document.name] = createChangePublisher(document)
+        bus.subscribe(channel(document.name)) { message ->
+            enqueue(inbox, RedisInboundMessage(message, addressedToUs = false))
         }
-        try {
-            bus.subscribe(channel(document.name)) { message ->
-                enqueue(inbox, RedisInboundMessage(message, addressedToUs = false))
-            }
-            val waitForPeer = configuration.initialSyncTimeout.isPositive() &&
-                runCatching { bus.subscriberCount(channel(document.name)) > 1L }
-                    .getOrDefault(true)
-            val completion = if (waitForPeer) {
-                CompletableDeferred<Unit>().also { pendingInitialSync[document.name] = it }
-            } else {
-                null
-            }
-            publishSync(
-                document,
-                SyncMessageType.StepOne,
-                document.encodeStateVector(),
-            )
-            publishFrame(document.name, MessageType.QueryAwareness)
-            completion?.let {
-                withTimeoutOrNull(configuration.initialSyncTimeout) { it.await() }
-                pendingInitialSync.remove(document.name, it)
-            }
-        } catch (error: Throwable) {
-            documents.remove(document.name, document)
-            pendingInitialSync.remove(document.name)?.cancel()
-            runCatching { bus.unsubscribe(channel(document.name)) }
-            inboxes.remove(document.name, inbox)
-            stopInbox(inbox)
-            changePublishers.remove(document.name, changePublisher)
-            stopChangePublisher(changePublisher)
-            throw error
+        val waitForPeer = configuration.initialSyncTimeout.isPositive() &&
+            runCatching { bus.subscriberCount(channel(document.name)) > 1L }
+                .getOrDefault(true)
+        val completion = if (waitForPeer) {
+            CompletableDeferred<Unit>().also { pendingInitialSync[document.name] = it }
+        } else {
+            null
         }
+        publishSync(
+            document,
+            SyncMessageType.StepOne,
+            document.encodeStateVector(),
+        )
+        publishFrame(document.name, MessageType.QueryAwareness)
+        completion?.let {
+            withTimeoutOrNull(configuration.initialSyncTimeout) { it.await() }
+            pendingInitialSync.remove(document.name, it)
+        }
+    }
+
+    override suspend fun onLoadDocumentFailure(payload: DocumentHookPayload<C>) {
+        releaseDocument(payload.document)
     }
 
     override suspend fun onChange(payload: ChangePayload<C>) {
@@ -287,14 +278,25 @@ public class RedisExtension<C : Any>(
     }
 
     override suspend fun afterUnloadDocument(payload: UnloadDocumentPayload<C>) {
-        val document = payload.document
-        if (server.document(document.name) != null) return
-        documents.remove(document.name, document)
-        pendingInitialSync.remove(document.name)?.cancel()
-        runCatching { bus.unsubscribe(channel(document.name)) }
-            .onFailure(::reportError)
-        inboxes.remove(document.name)?.let { stopInbox(it) }
-        changePublishers.remove(document.name)?.let { stopChangePublisher(it) }
+        releaseDocument(payload.document)
+    }
+
+    private suspend fun releaseDocument(document: HocuspocusDocument<C>) {
+        // Retain ownership until every name-keyed resource is gone. Failure
+        // callbacks may run even when another instance still owns the name.
+        val name = document.name
+        val inbox = inboxes[name] ?: return
+        if (inbox.document !== document) return
+        withContext(NonCancellable) {
+            inbox.releaseMutex.withLock {
+                if (inboxes[name] !== inbox) return@withLock
+                pendingInitialSync.remove(name)?.cancel()
+                runCatching { bus.unsubscribe(channel(name)) }.onFailure(::reportError)
+                stopInbox(inbox)
+                changePublishers.remove(name)?.let { stopChangePublisher(it) }
+                inboxes.remove(name, inbox)
+            }
+        }
     }
 
     override suspend fun onDestroy(server: HocuspocusServer<C>) {
@@ -352,16 +354,16 @@ public class RedisExtension<C : Any>(
         }
     }
 
-    private fun createInbox(documentName: String): RedisInbox {
+    private fun createInbox(document: HocuspocusDocument<C>): RedisInbox {
         val inbox = RedisInbox(
-            documentName = documentName,
+            document = document,
             channel = Channel(configuration.inboundQueueCapacity),
         )
         inbox.job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             for (message in inbox.channel) {
                 inbox.queuedBytes.addAndGet(-message.bytes.size.toLong())
                 try {
-                    handleIncoming(message.bytes, message.addressedToUs)
+                    handleIncoming(document, message.bytes, message.addressedToUs)
                 } catch (error: Throwable) {
                     if (error is CancellationException) throw error
                     reportError(error)
@@ -553,12 +555,12 @@ public class RedisExtension<C : Any>(
      * Applies one envelope. [addressedToUs] is true only for envelopes that
      * arrived on this instance's reply channel.
      */
-    private suspend fun handleIncoming(message: ByteArray, addressedToUs: Boolean) {
+    private suspend fun handleIncoming(document: HocuspocusDocument<C>, message: ByteArray, addressedToUs: Boolean) {
         val identifierLength = envelopeSenderLength(message)
         val sender = String(message, 1, identifierLength, StandardCharsets.UTF_8)
         if (sender == configuration.identifier) return
         val frame = FrameCodec.decode(message.copyOfRange(identifierLength + 1, message.size), redisDecodeLimits())
-        val document = documents[frame.routingKey.documentName] ?: return
+        if (frame.routingKey.documentName != document.name || document.isDestroyed) return
         // Replies go to the requester alone, never to the document channel. A
         // SyncStep2 is the state the requester is missing plus the *entire*
         // delete set, so an instance that overheard it while behind the
@@ -754,12 +756,14 @@ public class RedisExtension<C : Any>(
         maxAwarenessEntries = server.configuration.maxAwarenessEntriesPerMessage,
     )
 
-    private class RedisInbox(
-        val documentName: String,
+    private inner class RedisInbox(
+        val document: HocuspocusDocument<C>,
         val channel: Channel<RedisInboundMessage>,
         val queuedBytes: AtomicLong = AtomicLong(),
         val stopped: AtomicBoolean = AtomicBoolean(),
     ) {
+        val documentName: String get() = document.name
+        val releaseMutex: Mutex = Mutex()
         lateinit var job: Job
     }
 

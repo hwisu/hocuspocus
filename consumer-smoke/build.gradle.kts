@@ -4,7 +4,7 @@ plugins {
 }
 
 val hocuspocusVersion: String = providers.gradleProperty("hocuspocusVersion")
-    .getOrElse("0.1.17-SNAPSHOT")
+    .getOrElse("0.1.18-SNAPSHOT")
 val consumerKotlinVersion: String = providers.gradleProperty("consumerKotlinVersion").getOrElse("2.4.21")
 
 kotlin {
