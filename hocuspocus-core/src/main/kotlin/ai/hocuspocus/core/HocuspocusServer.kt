@@ -364,7 +364,7 @@ public class HocuspocusServer<C : Any>(
         origin: TransactionOrigin?,
     ) {
         if (extensionsByHook.getValue(ExtensionHook.OnAwarenessUpdate).isEmpty()) return
-        launchSafely {
+        val hook = launchSafely {
             val payload = AwarenessUpdatePayload(
                 document,
                 connection,
@@ -377,6 +377,9 @@ public class HocuspocusServer<C : Any>(
                     payload,
                 )
             }
+        }
+        if (connection != null && change.removed.isNotEmpty()) {
+            document.trackAwarenessRemoval(hook)
         }
     }
 
@@ -661,7 +664,7 @@ public class HocuspocusServer<C : Any>(
     }
 
     public companion object {
-        public const val JVM_PROTOCOL_VERSION: String = "4.7.1-jvm.1"
+        public const val JVM_PROTOCOL_VERSION: String = "4.11.0-jvm.1"
     }
 }
 

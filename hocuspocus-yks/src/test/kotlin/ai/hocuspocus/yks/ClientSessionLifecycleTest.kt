@@ -134,7 +134,7 @@ class ClientSessionLifecycleTest {
 
     private fun authFrame(): ByteArray = FrameCodec.encode(
         RoutingKey("lifecycle"), MessageType.Auth,
-        AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.7.1")),
+        AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.11.0")),
     )
 
     private class RecordingTransport : SocketTransport {

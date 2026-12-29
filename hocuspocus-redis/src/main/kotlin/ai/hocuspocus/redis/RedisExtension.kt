@@ -192,7 +192,9 @@ public class RedisExtension<C : Any>(
 
     override suspend fun onAwarenessUpdate(payload: AwarenessUpdatePayload<C>) {
         if (payload.transactionOrigin == TransactionOrigin.Redis) return
-        if (payload.document.connections().isEmpty()) return
+        // Still publish after the last connection closes so its awareness removal
+        // reaches peer nodes (upstream #1175). Skip only destroyed or stopping docs.
+        if (payload.document.isDestroyed || outboundStopped.get()) return
         val update = payload.document.encodeAwarenessUpdate(payload.change.changedClients)
         publishFrame(
             payload.document.name,

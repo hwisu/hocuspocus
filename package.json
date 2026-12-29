@@ -1,7 +1,7 @@
 {
 	"name": "hocuspocus-jvm-compat",
 	"private": true,
-	"packageManager": "pnpm@10.34.5+sha512.a4ee05f2f73658255bd6a89859c065a45c28a57daefae2c893a168ee2b73168c37b91e83e57ea67654ad03f03031746430e8bce38e362e042605fb8abc80192e",
+	"packageManager": "pnpm@10.34.10+sha512.d3f54fd81d194586d220d5aeb3989e627aa3cd0ad8a26162bae2a4a6e0a4178d5e99056d8d33f63034b0633da942c7f59f843baba3716a9837a826c9aaa01e4a",
 	"type": "module",
 	"scripts": {
 		"lint:compat": "biome lint benchmark interop scripts package.json",
@@ -15,14 +15,14 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.12",
-		"@hocuspocus/common": "4.7.1",
-		"@hocuspocus/extension-database": "4.7.1",
-		"@hocuspocus/extension-redis": "4.7.1",
-		"@hocuspocus/extension-s3": "4.7.1",
-		"@hocuspocus/extension-sqlite": "4.7.1",
-		"@hocuspocus/extension-throttle": "4.7.1",
-		"@hocuspocus/provider": "4.7.1",
-		"@hocuspocus/server": "4.7.1",
+		"@hocuspocus/common": "4.11.0",
+		"@hocuspocus/extension-database": "4.11.0",
+		"@hocuspocus/extension-redis": "4.11.0",
+		"@hocuspocus/extension-s3": "4.11.0",
+		"@hocuspocus/extension-sqlite": "4.11.0",
+		"@hocuspocus/extension-throttle": "4.11.0",
+		"@hocuspocus/provider": "4.11.0",
+		"@hocuspocus/server": "4.11.0",
 		"y-protocols": "1.0.7",
 		"yjs": "13.6.33"
 	},

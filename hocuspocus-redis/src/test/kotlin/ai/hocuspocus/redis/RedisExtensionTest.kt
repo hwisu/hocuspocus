@@ -1,5 +1,6 @@
 package ai.hocuspocus.redis
 
+import ai.hocuspocus.core.AwarenessUpdatePayload
 import ai.hocuspocus.core.ChangePayload
 import ai.hocuspocus.core.DatabaseExtension
 import ai.hocuspocus.core.DocumentHookPayload
@@ -236,6 +237,140 @@ class RedisExtensionTest {
         secondSession.close()
         first.shutdown()
         second.shutdown()
+    }
+
+    @Test
+    fun `reply channel subscription retries after a failed start`() = runBlocking {
+        val delegate = InMemoryRedisBroker().newBus()
+        val attempts = mutableListOf<String>()
+        val bus = object : RedisBus by delegate {
+            override suspend fun subscribe(channel: String, listener: (ByteArray) -> Unit) {
+                attempts += channel
+                if (attempts.size == 1) error("reply subscription failed")
+                delegate.subscribe(channel, listener)
+            }
+        }
+        val server = newServer(RedisBusFactory { bus }, "retry", "first")
+        try {
+            val failure = assertFailsWith<IllegalStateException> { server.start() }
+            assertEquals("reply subscription failed", failure.message)
+            assertFalse(server.isStarted)
+            server.start()
+            assertTrue(server.isStarted)
+            assertEquals(listOf("retry#reply:first", "retry#reply:first"), attempts)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `last connection close publishes awareness removal across Redis`() = runBlocking {
+        val broker = InMemoryRedisBroker()
+        verifyLastClose(RedisBusFactory(broker::newBus))
+    }
+
+    @Test
+    fun `unload waits for delayed awareness removal before destroying the document`() = runBlocking {
+        val broker = InMemoryRedisBroker()
+        verifyLastClose(RedisBusFactory(broker::newBus), delayRemoval = true)
+    }
+
+    @Test
+    fun `lettuce publishes delayed last connection removal across Redis`() = runBlocking {
+        val redisUrl = System.getenv("REDIS_URL")
+        assumeTrue(!redisUrl.isNullOrBlank(), "REDIS_URL is required for the Redis integration test")
+        verifyLastClose(RedisBusFactory { LettuceRedisBus.connect(redisUrl) }, delayRemoval = true)
+    }
+
+    private suspend fun verifyLastClose(busFactory: RedisBusFactory, delayRemoval: Boolean = false) = coroutineScope {
+        val entered = CompletableDeferred<Unit>()
+        val unloading = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val gate = object : HocuspocusExtension<Unit> {
+            override val priority: Int = 2_000
+
+            override suspend fun onAwarenessUpdate(payload: AwarenessUpdatePayload<Unit>) {
+                if (91L in payload.change.removed) {
+                    entered.complete(Unit)
+                    release.await()
+                }
+            }
+
+            override suspend fun beforeUnloadDocument(payload: UnloadDocumentPayload<Unit>) {
+                unloading.complete(Unit)
+            }
+        }
+        val prefix = "test-${UUID.randomUUID()}"
+        val first = newServer(
+            busFactory, prefix, "first", extraExtensions = if (delayRemoval) listOf(gate) else emptyList(),
+        )
+        val second = newServer(busFactory, prefix, "second")
+        try {
+            val firstTransport = TestTransport()
+            val secondTransport = TestTransport()
+            val firstSession = first.openSession(
+                firstTransport,
+                HocuspocusRequest("ws://test/collab"),
+                Unit,
+                "first-socket",
+            )
+            val secondSession = second.openSession(
+                secondTransport,
+                HocuspocusRequest("ws://test/collab"),
+                Unit,
+                "second-socket",
+            )
+            val routingKey = RoutingKey("presence-last-close")
+            val authFrame = FrameCodec.encode(
+                routingKey,
+                MessageType.Auth,
+                AuthenticationCodec.encodeClient(ClientAuthentication("", "4.11.0")),
+            )
+            firstSession.handleBinary(authFrame)
+            secondSession.handleBinary(authFrame)
+            firstTransport.receive()
+            secondTransport.receive()
+            eventually {
+                first.document("presence-last-close")?.connectionsCount == 1 &&
+                    second.document("presence-last-close")?.connectionsCount == 1
+            }
+
+            firstSession.handleBinary(
+                FrameCodec.encode(
+                    routingKey,
+                    MessageType.Awareness,
+                    Lib0Writer().writeVarByteArray(
+                        AwarenessCodec.encode(
+                            listOf(AwarenessEntry(91, 1, buildJsonObject { put("name", "last") })),
+                        ),
+                    ).toByteArray(),
+                ),
+            )
+            eventually { 91L in checkNotNull(second.document("presence-last-close")).awarenessStates() }
+
+            val document = checkNotNull(first.document("presence-last-close"))
+            val closing = async { firstSession.close() }
+            if (delayRemoval) {
+                withTimeout(5.seconds) {
+                    entered.await()
+                    unloading.await()
+                }
+                assertFalse(document.isDestroyed)
+                assertFalse(closing.isCompleted)
+                release.complete(Unit)
+            }
+            withTimeout(5.seconds) { closing.await() }
+            assertTrue(document.isDestroyed)
+            eventually { 91L !in checkNotNull(second.document("presence-last-close")).awarenessStates() }
+            secondSession.close()
+        } finally {
+            release.complete(Unit)
+            try {
+                first.shutdown()
+            } finally {
+                second.shutdown()
+            }
+        }
     }
 
     @Test

@@ -8,11 +8,16 @@ Ktor applications. Browser clients continue to use the official JavaScript
 
 | Component | Version |
 | --- | --- |
-| JVM release | `0.1.18` |
-| Source build | `0.1.18-SNAPSHOT` |
-| Hocuspocus / Provider | `4.7.1` |
-| Source CRDT engine | YKS `0.2.22` |
+| JVM release | `0.1.19` |
+| Source build | `0.1.19-SNAPSHOT` |
+| Hocuspocus / Provider | `4.11.0` |
+| Source CRDT engine | YKS `0.2.23` |
 | Toolchain | JDK 21, Kotlin 2.4.21, Gradle 9.9.4, Ktor 3.6.3 |
+
+Version `0.1.19` targets Hocuspocus 4.11.0 and YKS 0.2.23. Document
+cleanup waits for pending client presence removals to reach the Redis
+publisher even when the disconnect delay is zero. This release also updates
+the AWS SDK to 2.61.8 and HttpClient to 5.7.
 
 Version `0.1.18` cleans up Redis subscriptions and workers when a later load
 hook fails, so the next connection can reopen the document immediately.
@@ -83,14 +88,14 @@ uses.
 
 ```kotlin
 dependencies {
-    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.18")
-    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.18")
+    implementation("ai.hocuspocus:hocuspocus-ktor:0.1.19")
+    // implementation("ai.hocuspocus:hocuspocus-redis:0.1.19")
 }
 ```
 
 Artifacts are in GitHub Packages. Configure credentials with `gpr.user` and
 `gpr.key`, then add repositories for both `hwisu/hocuspocus` and `hwisu/yks`.
-Use `mavenLocal()` with `0.1.18-SNAPSHOT` for source development.
+Use `mavenLocal()` with `0.1.19-SNAPSHOT` for source development.
 
 ## Minimal Ktor setup
 
@@ -154,17 +159,17 @@ pnpm test:jvm:matrix
 pnpm test:jvm:interop
 ```
 
-The matrix verifies the pinned Hocuspocus `4.7.1` source map and JUnit test
+The matrix verifies the pinned Hocuspocus `4.11.0` source map, per-package provenance/integrity, and JUnit test
 discovery. Redis and S3 integration cases require `REDIS_URL`, `S3_ENDPOINT`,
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION`; otherwise those
 service-backed cases are skipped.
 
 Without GitHub Packages credentials, Gradle and IDE/LSP sync resolve only
 `dev.yks` from Maven Local. Publish the pinned engine once from a YKS checkout
-at `v0.2.22`; dependency verification still checks its checksums:
+at `v0.2.23`; dependency verification still checks its checksums:
 
 ```sh
-./gradlew publishToMavenLocal -PreleaseVersion=0.2.22 -PbuildRevision="$(git rev-parse HEAD)"
+./gradlew publishToMavenLocal -PreleaseVersion=0.2.23 -PbuildRevision="$(git rev-parse HEAD)"
 ```
 
 See [JVM_COMPATIBILITY.md](JVM_COMPATIBILITY.md) for the compatibility boundary

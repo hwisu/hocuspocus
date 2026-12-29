@@ -67,7 +67,7 @@ sync, awareness, stateless messages, persistence, and reconnect. The core and
 infrastructure suites are separate so a fast in-memory path cannot hide
 storage, migration, or multi-node behavior.
 
-The pinned Node 4.7.1 server supports awareness removal tombstones through
+The pinned Node 4.11.0 server supports awareness removal tombstones through
 Redis. The mixed gate requires explicit removal in both Node-to-JVM and
 JVM-to-Node directions before disconnecting the sender. CI enforces this
 compatibility-only phase independently from platform-sensitive infrastructure

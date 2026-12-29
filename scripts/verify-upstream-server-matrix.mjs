@@ -9,42 +9,65 @@ const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
 const packageManifest = JSON.parse(
 	fs.readFileSync(path.join(repository, "package.json"), "utf8"),
 );
-const installedUpstreamManifest = JSON.parse(
-	fs.readFileSync(
-		path.join(repository, "node_modules", matrix.upstream.package, "package.json"),
-		"utf8",
-	),
-);
-const installedExtensionManifests = matrix.upstream.extensionPackages.map((packageName) => [
-	packageName,
+const lockfile = fs.readFileSync(path.join(repository, "pnpm-lock.yaml"), "utf8");
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+const lockedIntegrity = (packageName, version) => {
+	const header = new RegExp(
+		`^  '${escapeRegExp(`${packageName}@${version}`)}':\\r?\\n    resolution: \\{integrity: (sha512-[^}\\s]+)\\}`,
+		"mu",
+	);
+	return lockfile.match(header)?.[1] ?? null;
+};
+const readInstalledManifest = (packageName) =>
 	JSON.parse(
 		fs.readFileSync(
 			path.join(repository, "node_modules", packageName, "package.json"),
 			"utf8",
 		),
-	),
-]);
+	);
 const serverEntries = matrix.entries;
 const extensionEntries = matrix.extensionEntries;
 const entries = [...serverEntries, ...extensionEntries];
 const mappedFiles = entries.map(({ source }) => source).sort();
 const strategyNames = new Set(Object.keys(matrix.strategies));
-
-assert.equal(
-	packageManifest.devDependencies[matrix.upstream.package],
-	matrix.upstream.version,
-	"the compatibility matrix must match the pinned upstream server package",
+const provenance = matrix.upstream.packageProvenance;
+assert.ok(
+	provenance && typeof provenance === "object",
+	"upstream.packageProvenance must list expected gitHead/integrity per pinned package",
 );
-assert.equal(installedUpstreamManifest.version, matrix.upstream.version, "installed upstream version drifted");
-assert.equal(installedUpstreamManifest.gitHead, matrix.upstream.gitHead, "installed upstream source commit drifted");
-for (const [packageName, manifest] of installedExtensionManifests) {
+
+const pinnedPackages = Object.keys(packageManifest.devDependencies)
+	.filter((name) => name.startsWith("@hocuspocus/"))
+	.sort();
+assert.deepEqual(
+	Object.keys(provenance).sort(),
+	pinnedPackages,
+	"provenance must cover exactly the pinned @hocuspocus packages",
+);
+for (const name of [matrix.upstream.package, "@hocuspocus/provider", ...matrix.upstream.extensionPackages]) {
+	assert.ok(pinnedPackages.includes(name), `missing upstream dependency: ${name}`);
+}
+for (const packageName of pinnedPackages) {
+	const expected = provenance[packageName];
+	const manifest = readInstalledManifest(packageName);
+	assert.equal(manifest.name, packageName, `${packageName} installed name drifted`);
+	assert.match(expected.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u, `invalid integrity for ${packageName}`);
 	assert.equal(
 		packageManifest.devDependencies[packageName],
 		matrix.upstream.version,
 		`${packageName} must be pinned to the matrix version`,
 	);
 	assert.equal(manifest.version, matrix.upstream.version, `${packageName} installed version drifted`);
-	assert.equal(manifest.gitHead, matrix.upstream.gitHead, `${packageName} source commit drifted`);
+	assert.equal(
+		manifest.gitHead ?? null,
+		expected.gitHead,
+		`${packageName} source commit drifted`,
+	);
+	assert.equal(
+		lockedIntegrity(packageName, matrix.upstream.version),
+		expected.integrity,
+		`${packageName} lockfile integrity drifted`,
+	);
 }
 assert.deepEqual(
 	[...new Set(extensionEntries.map(({ source }) => source.split("/")[0]))].sort(),

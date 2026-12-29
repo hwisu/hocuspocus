@@ -24,6 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class HocuspocusServerSemanticsTest {
@@ -59,6 +60,31 @@ class HocuspocusServerSemanticsTest {
             assertEquals(listOf(setOf(42L), emptySet(), emptySet()), seenStates)
             assertEquals(listOf(emptySet(), setOf(42L), setOf(42L)), seenRemovals)
         } finally {
+            document.destroy()
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `stalled awareness removal reports a timeout and permits cleanup`() = runBlocking {
+        val failures = mutableListOf<Throwable>()
+        val server = HocuspocusServer(
+            HocuspocusConfiguration<Unit>(
+                documentFactory = fakeDocumentFactory(),
+                timeout = 50.milliseconds,
+                onError = { failures += it },
+            ),
+        )
+        val document = HocuspocusDocument(server, "stalled", FakeCrdtDocument())
+        val stalled = CompletableDeferred<Unit>()
+        try {
+            document.trackAwarenessRemoval(stalled)
+            assertTrue(document.beginUnload(force = false))
+            withTimeout(2.seconds) { document.destroy() }
+            assertTrue(document.isDestroyed)
+            assertEquals("Timed out draining awareness removals for stalled", failures.single().message)
+        } finally {
+            stalled.complete(Unit)
             document.destroy()
             server.shutdown()
         }

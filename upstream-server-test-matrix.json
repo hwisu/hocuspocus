@@ -1,17 +1,52 @@
 {
   "upstream": {
     "package": "@hocuspocus/server",
-    "version": "4.7.1",
-    "gitHead": "bd288a4441fb60a663bbaf34660a490eb59dd6ea",
+    "version": "4.11.0",
+    "releaseTagCommit": "287f13d9963f934982aebf686836e3b27359c871",
+    "provenanceNote": "Upstream switched from Lerna to Changesets at v4.11.0, so packages record different gitHead commits and @hocuspocus/extension-s3 omits gitHead. Each pinned package is verified by version, gitHead (or null), and pnpm-lock.yaml SHA-512 integrity.",
+    "packageProvenance": {
+      "@hocuspocus/common": {
+        "gitHead": "cd788b6a315f608ef531524409abdce1e6790726",
+        "integrity": "sha512-4EsNF/YR3LUgkKMM1EmLxnfg6HfOB7FFornYAQ2Yk6VYUiUSs5/+ee17eW2qfvaTN6nEbITDqJTlE8OThdjRiQ=="
+      },
+      "@hocuspocus/extension-database": {
+        "gitHead": "b3454a4ca289a84ddfb7fa5607a2d4b8d5c37e9d",
+        "integrity": "sha512-mSqpJu3R1h/YGmnM67zCbEyrvfX7vf1aEqzdodc6xjrutsNxEbczz78wuAZgJ/EUxvLXuK0CFnHKp2qFdr5WNw=="
+      },
+      "@hocuspocus/extension-redis": {
+        "gitHead": "b3454a4ca289a84ddfb7fa5607a2d4b8d5c37e9d",
+        "integrity": "sha512-rrxYiE/ENjULbr9vyzEm2G7MREdB8hFzlZBSLEwv+tBZ4EpLKmFa18nbVgxqdCBlE9Kec+hXJMwyxhMWDH8LKg=="
+      },
+      "@hocuspocus/extension-s3": {
+        "gitHead": null,
+        "integrity": "sha512-/zUb/uHt5gUq8GZNSI4lLMPX/+3KpJifJFaCEx1omhiV+Y75G4pXuwJPiauRqE8V0B4c747EQgfhYk9gxXXa0w=="
+      },
+      "@hocuspocus/extension-sqlite": {
+        "gitHead": "b3454a4ca289a84ddfb7fa5607a2d4b8d5c37e9d",
+        "integrity": "sha512-8du/Fa99FyvdK64r1IxIdpr1fQ3xVRRaYXYuf8EnPrjR8OD23BNT0B5PonybGAqwD1iVvkN0CxBtpIXa/OXDcw=="
+      },
+      "@hocuspocus/extension-throttle": {
+        "gitHead": "b3454a4ca289a84ddfb7fa5607a2d4b8d5c37e9d",
+        "integrity": "sha512-//4FTZwmpNBbJ4wEy9xIQLL7HVPssF6Hdft6Ws2uK3M97lqjsb8GOD+tsml5J67aVuQUtO0vV+c4moN8JXOWCA=="
+      },
+      "@hocuspocus/provider": {
+        "gitHead": "cd788b6a315f608ef531524409abdce1e6790726",
+        "integrity": "sha512-X0aYuC33vU3hZAfJ8xirrzBjTmZ1bEr4U1oks9NRfQlpyJ33F6PpIaeG2lhMq5DuLVqImT0MHTx6ll/OtcDbHg=="
+      },
+      "@hocuspocus/server": {
+        "gitHead": "b3454a4ca289a84ddfb7fa5607a2d4b8d5c37e9d",
+        "integrity": "sha512-/Ld5obh4nKmK5J+0XpAWfl/ZEawI/JflTelDxz58OfSMT2cDeBK0WOtKm4KM04JvUok2joEd93b00VuyG6sbWw=="
+      }
+    },
     "extensionPackages": [
       "@hocuspocus/extension-redis",
       "@hocuspocus/extension-s3",
       "@hocuspocus/extension-throttle"
     ],
-    "sourceSnapshot": "Hocuspocus v4.7.1 upstream server test manifest"
+    "sourceSnapshot": "Hocuspocus v4.11.0 upstream server test manifest"
   },
-  "expectedScenarioCount": 244,
-  "expectedExtensionScenarioCount": 30,
+  "expectedScenarioCount": 295,
+  "expectedExtensionScenarioCount": 54,
   "strategies": {
     "behavioral-contract": "JVM core contract, grouped where several Node tests assert the same lifecycle invariant",
     "ktor-native": "Node HTTP ownership replaced by an explicit Ktor boundary contract",
@@ -19,23 +54,31 @@
   },
   "targetMinimumTests": {
     "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/ClientSessionLifecycleTest.kt": 2,
-    "hocuspocus-ktor-example/src/test/kotlin/ai/hocuspocus/ktor/example/HeartbeatIntegrationTest.kt": 2,
+    "hocuspocus-ktor-example/src/test/kotlin/ai/hocuspocus/ktor/example/HeartbeatIntegrationTest.kt": 3,
     "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt": 5,
     "hocuspocus-ktor/src/test/kotlin/ai/hocuspocus/ktor/HocuspocusKtorTest.kt": 3,
     "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt": 11,
     "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt": 23,
     "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt": 10,
-    "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt": 15,
+    "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt": 22,
     "hocuspocus-storage-s3/src/test/kotlin/ai/hocuspocus/storage/s3/S3DocumentStorageTest.kt": 5,
     "hocuspocus-throttle/src/test/kotlin/ai/hocuspocus/throttle/ThrottleExtensionTest.kt": 3
   },
   "entries": [
+    {"source": "awarenessWithoutHook.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 4, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "dispatches only hooks actually implemented by an extension"},
     {"source": "closeDuringAuthentication.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 4, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/ClientSessionLifecycleTest.kt", "contract": "closed sessions ignore completion and rejection of blocking authentication hooks"},
-    {"source": "idleTimeout.ts", "owner": "ktor", "strategy": "ktor-native", "scenarios": 2, "target": "hocuspocus-ktor-example/src/test/kotlin/ai/hocuspocus/ktor/example/HeartbeatIntegrationTest.kt", "contract": "healthy pong responsive clients stay connected without application traffic"},
+    {"source": "destroyAfterFailedStore.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 4, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "shutdown attempts every store and can retry after persistence failure", "jvmDivergence": "JVM intentionally fails loud with HocuspocusShutdownException and stays retryable instead of force-unloading unsaved changes."},
+    {"source": "hocuspocusDestroy.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 3, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "server shutdown closes and persists active direct connections"},
+    {"source": "hookErrorLogging.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 2, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "after unload failures do not skip later cleanup hooks"},
+    {"source": "idleTimeout.ts", "owner": "ktor", "strategy": "ktor-native", "scenarios": 4, "target": "hocuspocus-ktor-example/src/test/kotlin/ai/hocuspocus/ktor/example/HeartbeatIntegrationTest.kt", "contract": "healthy pong responsive clients stay connected without application traffic", "jvmDivergence": "Separate authenticationTimeout option is not added to HocuspocusConfiguration yet to preserve the locked binary ABI."},
+    {"source": "messageReceiverAwareness.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 22, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "awareness hooks see only inbound clients and can veto removal without advancing clocks"},
     {"source": "messageReceiverAwarenessClock.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "awareness hooks see only inbound clients and can veto removal without advancing clocks"},
+    {"source": "messageReceiverAwarenessScratch.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "awareness hooks see only inbound clients and can veto removal without advancing clocks"},
+    {"source": "unloadDocumentIdentity.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 3, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "a replacement can unload while the previous instance finishes cleanup"},
+    {"source": "websocketFragments.ts", "owner": "ktor", "strategy": "ktor-native", "scenarios": 2, "target": "hocuspocus-ktor-example/src/test/kotlin/ai/hocuspocus/ktor/example/HeartbeatIntegrationTest.kt", "contract": "fragmented binary authentication reaches the Ktor route intact"},
     {"source": "address.ts", "owner": "ktor", "strategy": "ktor-native", "scenarios": 3, "target": "hocuspocus-ktor/src/test/kotlin/ai/hocuspocus/ktor/HocuspocusKtorTest.kt", "contract": "installs a Ktor websocket route and forwards request context"},
     {"source": "afterHandleMessage.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 4, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "afterHandleMessage failure is reported without closing the connection"},
-    {"source": "afterLoadDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 3, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "loads a shared document once across concurrent socket authentication"},
+    {"source": "afterLoadDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 6, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "loads a shared document once across concurrent socket authentication"},
     {"source": "afterStoreDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 2, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "direct disconnect stores first and notifies only for the last connection"},
     {"source": "afterUnloadDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 3, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "direct disconnect stores first and notifies only for the last connection"},
     {"source": "beforeBroadcastStateless.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt", "contract": "stateless hooks can fan out while client broadcast opcode is rejected"},
@@ -46,7 +89,7 @@
     {"source": "broadcastStatelessBypass.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt", "contract": "stateless hooks can fan out while client broadcast opcode is rejected"},
     {"source": "broadcastEncoding.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 7, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "broadcasts share buffers by address across update awareness stateless and filters"},
     {"source": "closeConnections.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "targeted closeConnections closes only matching websocket routes"},
-    {"source": "debounce.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "deferred direct disconnect keeps the document warm and coalesces stores"},
+    {"source": "debounce.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 3, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "deferred direct disconnect keeps the document warm and coalesces stores"},
     {"source": "destroy.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "server shutdown closes and persists active direct connections"},
     {"source": "getConnectionsCount.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 7, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt", "contract": "same socket multiplexes equal document names by session id"},
     {"source": "getDocumentsCount.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 5, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "loads a shared document once across concurrent socket authentication"},
@@ -59,9 +102,9 @@
     {"source": "onConfigure.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 4, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "dispatches only hooks actually implemented by an extension"},
     {"source": "onConnect.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 18, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt", "contract": "connected hook failure tears down the route before a clean retry"},
     {"source": "onDestroy.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 10, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "server shutdown closes and persists active direct connections"},
-    {"source": "onDisconnect.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 5, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "direct disconnect stores first and notifies only for the last connection"},
+    {"source": "onDisconnect.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 7, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/DirectConnectionTest.kt", "contract": "direct disconnect stores first and notifies only for the last connection"},
     {"source": "onListen.ts", "owner": "ktor", "strategy": "ktor-native", "scenarios": 4, "target": "hocuspocus-ktor/src/test/kotlin/ai/hocuspocus/ktor/HocuspocusKtorTest.kt", "contract": "starts the collaboration server and extensions with the Ktor application"},
-    {"source": "onLoadDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 16, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "loads a shared document once across concurrent socket authentication"},
+    {"source": "onLoadDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 17, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/HocuspocusServerIntegrationTest.kt", "contract": "loads a shared document once across concurrent socket authentication"},
     {"source": "onRequest.ts", "owner": "ktor", "strategy": "ktor-native", "scenarios": 4, "target": "hocuspocus-ktor/src/test/kotlin/ai/hocuspocus/ktor/HocuspocusKtorTest.kt", "contract": "installs a Ktor websocket route and forwards request context"},
     {"source": "onStateless.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 4, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt", "contract": "stateless hooks can fan out while client broadcast opcode is rejected"},
     {"source": "onStoreDocument.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 20, "target": "hocuspocus-yks/src/test/kotlin/ai/hocuspocus/yks/UpstreamServerContractTest.kt", "contract": "store hooks run by priority and disconnect waits for the store"},
@@ -74,15 +117,22 @@
     {"source": "websocketError.ts", "owner": "core", "strategy": "behavioral-contract", "scenarios": 1, "target": "hocuspocus-core/src/test/kotlin/ai/hocuspocus/core/HocuspocusServerSemanticsTest.kt", "contract": "malformed outer frames close as unauthorized even when error reporting fails"}
   ],
   "extensionEntries": [
-    {"source": "extension-redis/onAwarenessChange.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 3, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "awareness and server stateless broadcasts cross Redis without client stateless leakage"},
+    {"source": "extension-redis/disconnectDelay.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 6, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "late Redis cleanup cannot unsubscribe a replacement document", "jvmDivergence": "JVM always honors disconnectDelay because subscription happens in afterLoadDocument rather than onLoadDocument; separate storeDelay is not added."},
+    {"source": "extension-redis/loadFailure.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 1, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "a later load failure releases the Redis subscription and allows immediate retry"},
+    {"source": "extension-redis/loadingPeer.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 1, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "sync replies are published to the requester's reply channel only"},
+    {"source": "extension-redis/lockTimeout.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 2, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "distributed lock has one owner and validates the release token", "jvmDivergence": "JVM requires lockTimeout >= 10ms and does not expose lockless overwrite storage by default."},
+    {"source": "extension-redis/onAwarenessChange.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 5, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "unload waits for delayed awareness removal before destroying the document"},
     {"source": "extension-redis/onChange.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 1, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "initial sync and live updates cross server boundaries"},
     {"source": "extension-redis/onStateless.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 3, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "awareness and server stateless broadcasts cross Redis without client stateless leakage"},
     {"source": "extension-redis/onStoreDocument.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 3, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "store waits for a contended lock instead of marking the document durable"},
     {"source": "extension-redis/openDirectConnection.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 2, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "initial sync and live updates cross server boundaries"},
     {"source": "extension-redis/publishCoalescing.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 4, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "conflated rapid updates converge without dropping the final state"},
+    {"source": "extension-redis/replySubscriptionRetry.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 1, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "reply channel subscription retries after a failed start"},
+    {"source": "extension-redis/subscriberReconnect.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 6, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "failed change publication blocks unload and retries without losing state", "jvmDivergence": "Automatic pub/sub full-document resync on Lettuce reconnect is not yet implemented; outbound change publication retries on failure."},
     {"source": "extension-redis/syncStep2Routing.ts", "owner": "redis", "strategy": "extension-contract", "scenarios": 2, "target": "hocuspocus-redis/src/test/kotlin/ai/hocuspocus/redis/RedisExtensionTest.kt", "contract": "a SyncStep2 computed for another instance does not truncate a stale bystander"},
     {"source": "extension-s3/fetch.ts", "owner": "s3", "strategy": "extension-contract", "scenarios": 6, "target": "hocuspocus-storage-s3/src/test/kotlin/ai/hocuspocus/storage/s3/S3DocumentStorageTest.kt", "contract": "Node-compatible key mode reads and writes the upstream object layout"},
     {"source": "extension-throttle/banning.ts", "owner": "throttle", "strategy": "extension-contract", "scenarios": 2, "target": "hocuspocus-throttle/src/test/kotlin/ai/hocuspocus/throttle/ThrottleExtensionTest.kt", "contract": "rejects the attempt beyond the sliding window limit"},
-    {"source": "extension-throttle/configuration.ts", "owner": "throttle", "strategy": "extension-contract", "scenarios": 4, "target": "hocuspocus-throttle/src/test/kotlin/ai/hocuspocus/throttle/ThrottleExtensionTest.kt", "contract": "validates bounded configuration"}
+    {"source": "extension-throttle/configuration.ts", "owner": "throttle", "strategy": "extension-contract", "scenarios": 4, "target": "hocuspocus-throttle/src/test/kotlin/ai/hocuspocus/throttle/ThrottleExtensionTest.kt", "contract": "validates bounded configuration"},
+    {"source": "extension-throttle/empty-ip.ts", "owner": "throttle", "strategy": "extension-contract", "scenarios": 5, "target": "hocuspocus-throttle/src/test/kotlin/ai/hocuspocus/throttle/ThrottleExtensionTest.kt", "contract": "does not trust forwarded headers by default", "jvmDivergence": "JVM rejects missing client addresses by default (UnknownAddressPolicy.Reject) and does not trust forwarding headers; UnknownAddressPolicy.Allow skips throttling explicitly."}
   ]
 }

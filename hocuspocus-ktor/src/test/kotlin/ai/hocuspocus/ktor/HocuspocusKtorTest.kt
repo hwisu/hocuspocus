@@ -61,7 +61,7 @@ class HocuspocusKtorTest {
                     true,
                     FrameCodec.encode(
                         RoutingKey("unresponsive"), MessageType.Auth,
-                        AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.7.1")),
+                        AuthenticationCodec.encodeClient(ClientAuthentication("token", "4.11.0")),
                     ),
                 ),
             )

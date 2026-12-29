@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonElement
 import java.util.concurrent.ConcurrentHashMap
@@ -35,6 +36,7 @@ public class HocuspocusDocument<C : Any> internal constructor(
     private val connections: ConcurrentHashMap<String, HocuspocusConnection<C>> = ConcurrentHashMap()
     private val directConnections: AtomicInteger = AtomicInteger()
     private val disconnectsInProgress: AtomicInteger = AtomicInteger()
+    private val pendingAwarenessRemovals: MutableSet<Job> = ConcurrentHashMap.newKeySet()
     private val pendingChangeHooks: MutableSet<Deferred<Boolean>> = ConcurrentHashMap.newKeySet()
     private val failedChangeHooks: MutableList<FailedChange<C>> = mutableListOf()
     private var failedChangeBytes: Long = 0
@@ -219,8 +221,10 @@ public class HocuspocusDocument<C : Any> internal constructor(
     }
 
     internal suspend fun removeConnection(connection: HocuspocusConnection<C>): Boolean {
-        connections.remove(connection.id)
         withMutationLock {
+            // Publish the zero-connection state and register its removal job under
+            // the same lock that beginUnload uses to seal this document.
+            connections.remove(connection.id)
             val change = awareness.remove(connection.ownedAwarenessClientIds)
             connection.ownedAwarenessClientIds.clear()
             if (!change.isEmpty) {
@@ -441,6 +445,11 @@ public class HocuspocusDocument<C : Any> internal constructor(
         }
     }
 
+    internal fun trackAwarenessRemoval(job: Job) {
+        pendingAwarenessRemovals += job
+        job.invokeOnCompletion { pendingAwarenessRemovals -= job }
+    }
+
     internal suspend fun awaitMutations() {
         withMutationLock { }
         val currentJob = coroutineContext[Job]
@@ -467,6 +476,21 @@ public class HocuspocusDocument<C : Any> internal constructor(
 
     internal suspend fun destroy() {
         if (isDestroyed) return
+        // beginUnload has excluded new clients. Never join under mutationLock:
+        // the Redis publisher needs it to encode the final awareness state.
+        if (pendingAwarenessRemovals.isNotEmpty()) {
+            val currentJob = coroutineContext[Job]
+            val removals = pendingAwarenessRemovals.filterNot { it === currentJob }
+            // A custom hook can itself wait for close. Bound the whole drain,
+            // not each client individually, and surface a failed delivery.
+            val drained = withTimeoutOrNull(server.configuration.timeout) {
+                removals.forEach { it.join() }
+                true
+            }
+            if (drained == null) {
+                server.reportError(IllegalStateException("Timed out draining awareness removals for $name"))
+            }
+        }
         awarenessCleanupJob.cancel()
         storeScheduler.cancelPendingStore()
         withMutationLock {
